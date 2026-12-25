@@ -25,6 +25,7 @@ import { useAuth } from '@/components/providers/auth-provider'
 import { useToast } from '@/components/providers/toast-provider'
 import { DEAL_MOOD_META } from '@/lib/catalog'
 import { formatCount, formatINR } from '@/lib/format'
+import { openInShoppingApp } from '@/lib/shopping-app'
 import { STORES } from '@/lib/stores'
 import type { Product, StoreOffer } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -62,13 +63,7 @@ export function ProductDetail({ product, related }: { product: Product; related:
       openLogin()
       return
     }
-    const link = document.createElement('a')
-    link.href = offer.url
-    link.target = '_blank'
-    link.rel = 'noopener noreferrer'
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
+    openInShoppingApp(offer.url, offer.url, STORES[offer.store].name)
     void trackClickout({
       productId: product.id,
       store: offer.store,
