@@ -24,6 +24,7 @@ import { StoreLogo } from '@/components/store-logo'
 import { useAuth } from '@/components/providers/auth-provider'
 import { useToast } from '@/components/providers/toast-provider'
 import { DEAL_MOOD_META } from '@/lib/catalog'
+import { CASHBACK_CONFIRM_DAYS } from '@/lib/cashback'
 import { formatCount, formatINR } from '@/lib/format'
 import { openInShoppingApp } from '@/lib/shopping-app'
 import { STORES } from '@/lib/stores'
@@ -69,8 +70,13 @@ export function ProductDetail({ product, related }: { product: Product; related:
       store: offer.store,
       price: offer.price,
       cashback: offer.cashback,
+    }).then((result) => {
+      if (result === 'tracked') {
+        toast(`Tracking ${formatINR(offer.cashback)} cashback on ${STORES[offer.store].name}`, 'success')
+      } else if (result === 'duplicate') {
+        toast('This order is already being tracked in your wallet', 'success')
+      }
     })
-    toast(`Tracking ${formatINR(offer.cashback)} cashback on ${STORES[offer.store].name}`, 'success')
   }
 
   const handleWishlist = async () => {
@@ -268,7 +274,7 @@ export function ProductDetail({ product, related }: { product: Product; related:
             <ExternalLink aria-hidden="true" className="h-4 w-4" />
           </button>
           <p className="mt-2.5 text-center text-[10px] font-medium leading-relaxed text-slate-soft">
-            Cashback is tracked automatically and credited after delivery.
+            {`Cashback is tracked automatically and confirms in ${CASHBACK_CONFIRM_DAYS} days — follow it in your wallet.`}
           </p>
         </section>
 

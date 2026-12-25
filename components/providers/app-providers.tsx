@@ -3,6 +3,7 @@
 import { SWRConfig } from 'swr'
 import { AuthProvider } from '@/components/providers/auth-provider'
 import { NetworkProvider } from '@/components/providers/network-provider'
+import { PriceAlertWatcher } from '@/components/providers/price-alert-watcher'
 import { ToastProvider } from '@/components/providers/toast-provider'
 import { BottomNav } from '@/components/bottom-nav'
 import { Footer } from '@/components/footer'
@@ -27,6 +28,7 @@ export function AppProviders({ settings, children }: { settings: AppSettings; ch
         <ToastProvider>
           <AuthProvider>
             <PwaRegister />
+            <PriceAlertWatcher />
             <SplashScreen />
             <div className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-background shadow-2xl shadow-ink/15">
               <Header />

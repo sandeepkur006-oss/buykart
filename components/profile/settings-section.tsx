@@ -31,6 +31,17 @@ export function SettingsSection() {
     } else {
       setGuestNotifications(next)
     }
+    if (next && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+      try {
+        const result = await Notification.requestPermission()
+        if (result === 'denied') {
+          toast('Notifications blocked in browser — price drops still show in the app', 'error')
+          return
+        }
+      } catch {
+        // Ignore permission prompt failures; in-app alerts still work.
+      }
+    }
     toast(next ? 'Price drop notifications on' : 'Price drop notifications off')
   }
 
@@ -67,7 +78,7 @@ export function SettingsSection() {
               Price drop notifications
             </p>
             <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-              Alerts for saved products hitting your target price.
+              In-app and browser alerts when a saved product hits your target price.
             </p>
           </div>
           <button

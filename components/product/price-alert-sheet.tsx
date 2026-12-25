@@ -66,6 +66,13 @@ export function PriceAlertSheet({
     const saved = await addAlert(product.id, Math.round(value))
     setSaving(false)
     if (saved) {
+      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+        try {
+          await Notification.requestPermission()
+        } catch {
+          // Embedded browsers can reject the prompt; alerts still work in-app.
+        }
+      }
       toast(`Price alert set at ${formatINR(Math.round(value))}`, 'success')
       onClose()
     } else {
@@ -171,7 +178,8 @@ export function PriceAlertSheet({
                 {saving ? 'Saving alert…' : 'Notify Me When It Drops'}
               </button>
               <p className="text-center text-[11px] font-medium leading-relaxed text-muted-foreground">
-                We&apos;ll highlight this product in your Alerts tab the moment its price hits your target.
+                We check prices while you use Buykart and flag this product the moment it hits your target — plus a
+                browser notification if you allow them.
               </p>
             </form>
           </motion.div>

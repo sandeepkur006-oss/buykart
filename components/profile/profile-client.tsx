@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
@@ -18,6 +18,7 @@ import { AuthForm } from '@/components/auth/auth-form'
 import { SettingsSection } from '@/components/profile/settings-section'
 import { useAuth } from '@/components/providers/auth-provider'
 import { useToast } from '@/components/providers/toast-provider'
+import { CASHBACK_CONFIRM_DAYS, daysUntilConfirm } from '@/lib/cashback'
 import { formatDate, formatINR } from '@/lib/format'
 import { STORES } from '@/lib/stores'
 import type { AppSettings, Product } from '@/lib/types'
@@ -64,9 +65,17 @@ function WithdrawSheet({
   const { saveWithdrawal } = useAuth()
   const { toast } = useToast()
   const [upiId, setUpiId] = useState('')
+  const [amount, setAmount] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const eligible = available >= minWithdrawal && available > 0
+  const enteredAmount = Math.floor(Number(amount))
+
+  useEffect(() => {
+    if (!open) return
+    setAmount(String(Math.floor(available)))
+    setError('')
+  }, [open, available])
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -75,16 +84,28 @@ function WithdrawSheet({
       setError(`You need at least ${formatINR(minWithdrawal)} in confirmed cashback to withdraw.`)
       return
     }
+    if (!Number.isFinite(enteredAmount) || enteredAmount <= 0) {
+      setError('Enter a valid amount to withdraw.')
+      return
+    }
+    if (enteredAmount < minWithdrawal) {
+      setError(`Minimum withdrawal is ${formatINR(minWithdrawal)}.`)
+      return
+    }
+    if (enteredAmount > available) {
+      setError(`You can withdraw up to ${formatINR(available)} right now.`)
+      return
+    }
     const cleanUpi = upiId.trim()
     if (!/^[\w.-]{2,}@[a-zA-Z]{2,}$/.test(cleanUpi)) {
       setError('Enter a valid UPI ID, for example yourname@okhdfcbank.')
       return
     }
     setSaving(true)
-    const saved = await saveWithdrawal(available, cleanUpi)
+    const saved = await saveWithdrawal(enteredAmount, cleanUpi)
     setSaving(false)
     if (saved) {
-      toast(`${formatINR(available)} withdrawal requested`, 'success')
+      toast(`${formatINR(enteredAmount)} withdrawal requested`, 'success')
       setUpiId('')
       onClose()
     } else {
@@ -135,6 +156,36 @@ function WithdrawSheet({
               <form onSubmit={handleSubmit} className="mt-4 space-y-3.5" noValidate>
                 <div>
                   <label
+                    htmlFor="withdraw-amount"
+                    className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground"
+                  >
+                    Amount to withdraw (₹)
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="withdraw-amount"
+                      type="number"
+                      inputMode="numeric"
+                      min={minWithdrawal}
+                      max={available}
+                      value={amount}
+                      onChange={(event) => setAmount(event.target.value)}
+                      className="h-12 w-full rounded-2xl border border-line bg-surface pl-4 pr-16 text-base font-extrabold text-foreground outline-none transition focus:border-brand focus:bg-card focus:ring-4 focus:ring-brand/15"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setAmount(String(Math.floor(available)))}
+                      className="absolute right-2 top-1/2 h-8 -translate-y-1/2 rounded-xl bg-brand-soft px-2.5 text-[11px] font-extrabold text-brand-deep transition active:scale-95"
+                    >
+                      Max
+                    </button>
+                  </div>
+                  <p className="mt-1 text-[11px] font-medium text-muted-foreground">
+                    Minimum {formatINR(minWithdrawal)} · You can withdraw up to {formatINR(available)}.
+                  </p>
+                </div>
+                <div>
+                  <label
                     htmlFor="withdraw-upi"
                     className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground"
                   >
@@ -163,7 +214,11 @@ function WithdrawSheet({
                   className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-sm font-bold text-card shadow-lg shadow-brand/25 transition disabled:opacity-70"
                 >
                   {saving && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
-                  {saving ? 'Saving request…' : `Withdraw ${formatINR(available)}`}
+                  {saving
+                    ? 'Saving request…'
+                    : enteredAmount > 0
+                      ? `Withdraw ${formatINR(enteredAmount)}`
+                      : 'Withdraw'}
                 </button>
                 <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
                   Requests are processed within 2 working days to your UPI ID.
@@ -173,8 +228,8 @@ function WithdrawSheet({
               <div className="mt-4 space-y-3">
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   You need at least <span className="font-extrabold text-foreground">{formatINR(minWithdrawal)}</span> in
-                  confirmed cashback before you can withdraw. Cashback is confirmed 7–14 days after your order is
-                  delivered.
+                  confirmed cashback before you can withdraw. Cashback confirms {CASHBACK_CONFIRM_DAYS} days after you
+                  tap Buy Now and moves into your available balance automatically.
                 </p>
                 <div className="h-2 overflow-hidden rounded-full bg-surface">
                   <div
@@ -206,10 +261,16 @@ export function ProfileClient({ settings, products }: { settings: AppSettings; p
 
   const productMap = useMemo(() => new Map(products.map((product) => [product.id, product])), [products])
 
-  const pendingCashback = meta.clickouts.reduce(
+  const pendingClickouts = meta.clickouts.filter((clickout) => clickout.status === 'pending')
+  const pendingCashback = pendingClickouts.reduce(
     (sum, clickout) => sum + (Number.isFinite(clickout.cashback) ? clickout.cashback : 0),
     0,
   )
+  const daysToNextConfirm = pendingClickouts.reduce<number | null>((soonest, clickout) => {
+    const days = daysUntilConfirm(clickout)
+    if (days <= 0) return soonest
+    return soonest === null ? days : Math.min(soonest, days)
+  }, null)
   const available = meta.walletAvailable
   const minWithdrawal = settings.minWithdrawalAmount
   const referralCode = user ? referralCodeFor(user.id) : ''
@@ -382,7 +443,11 @@ export function ProfileClient({ settings, products }: { settings: AppSettings; p
             <dt className="text-[10px] font-bold uppercase tracking-wider text-amber">Pending</dt>
             <dd className="mt-1 text-2xl font-extrabold tracking-tight text-amber">{formatINR(pendingCashback)}</dd>
             <p className="mt-0.5 text-[10px] font-semibold text-amber/80">
-              {pendingCashback > 0 ? 'Tracking · confirms after delivery' : 'Tap Buy Now to start tracking'}
+              {pendingCashback > 0
+                ? daysToNextConfirm !== null
+                  ? `Next confirms in ${daysToNextConfirm} day${daysToNextConfirm === 1 ? '' : 's'}`
+                  : 'Confirming…'
+                : 'Tap Buy Now to start tracking'}
             </p>
           </div>
         </dl>
@@ -401,7 +466,7 @@ export function ProfileClient({ settings, products }: { settings: AppSettings; p
           Withdraw to UPI
         </button>
         <p className="mt-2 text-center text-[11px] font-medium leading-relaxed text-muted-foreground">
-          Minimum withdrawal {formatINR(minWithdrawal)} · Cashback confirms 7–14 days after delivery.
+          Minimum withdrawal {formatINR(minWithdrawal)} · Cashback confirms {CASHBACK_CONFIRM_DAYS} days after Buy Now.
         </p>
 
         {meta.clickouts.length > 0 && (
@@ -411,9 +476,11 @@ export function ProfileClient({ settings, products }: { settings: AppSettings; p
               <ChevronDown aria-hidden="true" className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
             </summary>
             <ul className="mt-2">
-              {meta.clickouts.slice(0, 5).map((clickout) => {
+              {meta.clickouts.slice(0, 8).map((clickout) => {
                 const product = productMap.get(clickout.productId)
                 const store = STORES[clickout.store]
+                const confirmed = clickout.status === 'confirmed'
+                const daysLeft = daysUntilConfirm(clickout)
                 return (
                   <li key={clickout.id} className="flex items-center gap-2.5 border-t border-line/70 py-2 first:border-t-0">
                     {product && (
@@ -425,11 +492,30 @@ export function ProfileClient({ settings, products }: { settings: AppSettings; p
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[11px] font-bold text-foreground">{product?.title ?? 'Tracked order'}</p>
-                      <p className="text-[10px] font-medium text-muted-foreground">
-                        {store.name} · {formatDate(clickout.at)}
+                      <p className="truncate text-[10px] font-medium text-muted-foreground">
+                        {store.name} · {formatDate(clickout.at)} · {clickout.orderRef}
+                      </p>
+                      <p
+                        className={cn(
+                          'mt-0.5 text-[10px] font-extrabold',
+                          confirmed ? 'text-brand-deep' : 'text-amber',
+                        )}
+                      >
+                        {confirmed
+                          ? 'Confirmed · added to available'
+                          : daysLeft > 0
+                            ? `Pending · confirms in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`
+                            : 'Pending · confirming…'}
                       </p>
                     </div>
-                    <span className="shrink-0 text-[11px] font-extrabold text-amber">+{formatINR(clickout.cashback)}</span>
+                    <span
+                      className={cn(
+                        'shrink-0 text-[11px] font-extrabold',
+                        confirmed ? 'text-brand-deep' : 'text-amber',
+                      )}
+                    >
+                      +{formatINR(clickout.cashback)}
+                    </span>
                   </li>
                 )
               })}

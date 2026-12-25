@@ -268,7 +268,7 @@ export const FAQS = [
   },
   {
     q: 'When is my cashback confirmed?',
-    a: 'Clicking Buy Now adds your estimated cashback as “Pending”. Once the store confirms your delivered order (usually 7–14 days), it moves to “Available”.',
+    a: 'Clicking Buy Now adds your estimated cashback as “Pending” with an order reference. Ten days after the click it confirms automatically and moves to “Available” — then you can withdraw it to UPI once you cross the minimum.',
   },
   {
     q: 'How do I withdraw my cashback?',

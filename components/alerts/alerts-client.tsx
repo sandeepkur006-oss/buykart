@@ -1,8 +1,8 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, BellRing, Clock3, Loader2, LogIn, Trash2, TrendingDown } from 'lucide-react'
+import { ArrowRight, BellOff, BellRing, CheckCircle2, Clock3, Loader2, LogIn, Trash2, TrendingDown } from 'lucide-react'
 import { ProductCard } from '@/components/product-card'
 import { useAuth } from '@/components/providers/auth-provider'
 import { useToast } from '@/components/providers/toast-provider'
@@ -40,10 +40,33 @@ function PriceDrops({ products }: { products: Product[] }) {
   )
 }
 
+type PermissionState = NotificationPermission | 'unsupported'
+
 export function AlertsClient({ products }: { products: Product[] }) {
   const { user, meta, initializing, openLogin, removeAlert } = useAuth()
   const { toast } = useToast()
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [permission, setPermission] = useState<PermissionState>('default')
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setPermission('unsupported')
+      return
+    }
+    setPermission(Notification.permission)
+  }, [])
+
+  const requestPermission = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return
+    try {
+      const result = await Notification.requestPermission()
+      setPermission(result)
+      if (result === 'granted') toast('Browser price drop notifications enabled', 'success')
+      else if (result === 'denied') toast('Notifications blocked in browser — alerts still appear here', 'error')
+    } catch {
+      toast('Could not enable browser notifications', 'error')
+    }
+  }
 
   const productMap = useMemo(() => new Map(products.map((product) => [product.id, product])), [products])
 
@@ -113,10 +136,53 @@ export function AlertsClient({ products }: { products: Product[] }) {
         </h1>
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
           {items.length > 0
-            ? `Tracking ${items.length} target price${items.length === 1 ? '' : 's'} for you.`
+            ? `Tracking ${items.length} target price${items.length === 1 ? '' : 's'} for you. Prices are checked while you use Buykart.`
             : 'Set a target price on any product to start tracking.'}
         </p>
       </div>
+
+      {items.length > 0 && permission !== 'granted' && (
+        <div className="rounded-[1.5rem] border border-line/70 bg-card p-3.5 shadow-sm shadow-ink/5">
+          {permission === 'default' && (
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand-deep">
+                <BellRing aria-hidden="true" className="h-[18px] w-[18px]" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-extrabold text-foreground">Get notified the moment a target is hit</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">Allow browser notifications for this device.</p>
+              </div>
+              <button
+                type="button"
+                onClick={requestPermission}
+                className="h-9 shrink-0 rounded-full bg-ink px-3.5 text-[11px] font-extrabold text-background transition active:scale-95"
+              >
+                Enable
+              </button>
+            </div>
+          )}
+          {permission === 'denied' && (
+            <p className="flex items-start gap-2 text-[11px] font-semibold leading-relaxed text-muted-foreground">
+              <BellOff aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              Browser notifications are blocked for Buykart. Allow them in your browser site settings — drops still show
+              up here with an in-app alert.
+            </p>
+          )}
+          {permission === 'unsupported' && (
+            <p className="flex items-start gap-2 text-[11px] font-semibold leading-relaxed text-muted-foreground">
+              <BellOff aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              This browser does not support notifications. Price drops still appear here with an in-app alert.
+            </p>
+          )}
+        </div>
+      )}
+
+      {items.length > 0 && permission === 'granted' && (
+        <p className="flex items-center gap-1.5 rounded-2xl bg-brand-soft px-3.5 py-2.5 text-[11px] font-bold text-brand-deep">
+          <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          Browser notifications are on for this device.
+        </p>
+      )}
 
       {items.length > 0 ? (
         <ul className="space-y-3">
@@ -176,7 +242,7 @@ export function AlertsClient({ products }: { products: Product[] }) {
                   {hit ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-1.5 text-[11px] font-extrabold text-brand-deep">
                       <TrendingDown aria-hidden="true" className="h-3.5 w-3.5" />
-                      Target hit — buy now!
+                      {alert.triggeredPrice ? `Target hit — notified at ${formatINR(alert.triggeredPrice)}` : 'Target hit — buy now!'}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-soft px-2.5 py-1.5 text-[11px] font-extrabold text-amber">

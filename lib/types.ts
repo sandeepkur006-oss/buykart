@@ -108,15 +108,23 @@ export interface PriceAlert {
   productId: string
   targetPrice: number
   createdAt: string
+  /** Set the first time the live price reaches the target, so a drop notifies once. */
+  triggeredAt?: string
+  triggeredPrice?: number
 }
+
+export type ClickoutStatus = 'pending' | 'confirmed'
 
 export interface Clickout {
   id: string
+  orderRef: string
   productId: string
   store: StoreId
   price: number
   cashback: number
   at: string
+  status: ClickoutStatus
+  confirmedAt?: string
 }
 
 export interface WithdrawalRequest {

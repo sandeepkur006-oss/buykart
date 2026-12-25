@@ -1,8 +1,10 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { getSupabaseBrowserClient } from '@/lib/supabase/client'
+import { confirmEligibleClickouts, makeOrderRef, normalizeClickout, roundMoney } from '@/lib/cashback'
+import { formatINR } from '@/lib/format'
 import type { Clickout, PriceAlert, UserMeta, WithdrawalRequest } from '@/lib/types'
 import type { StoreId } from '@/lib/stores'
 import { useToast } from './toast-provider'
@@ -16,30 +18,69 @@ const EMPTY_META: UserMeta = {
   notifications: true,
 }
 
+/** Returned by a metadata update that decides there is nothing to persist. */
+const NO_CHANGE = Symbol('no-change')
+
+function normalizeAlert(raw: unknown): PriceAlert | null {
+  if (!raw || typeof raw !== 'object') return null
+  const alert = raw as Partial<PriceAlert>
+  if (typeof alert.id !== 'string' || !alert.id) return null
+  if (typeof alert.productId !== 'string' || !alert.productId) return null
+  if (typeof alert.targetPrice !== 'number' || !Number.isFinite(alert.targetPrice) || alert.targetPrice <= 0) return null
+  return {
+    id: alert.id,
+    productId: alert.productId,
+    targetPrice: alert.targetPrice,
+    createdAt: typeof alert.createdAt === 'string' ? alert.createdAt : new Date().toISOString(),
+    ...(typeof alert.triggeredAt === 'string' ? { triggeredAt: alert.triggeredAt } : {}),
+    ...(typeof alert.triggeredPrice === 'number' && Number.isFinite(alert.triggeredPrice)
+      ? { triggeredPrice: alert.triggeredPrice }
+      : {}),
+  }
+}
+
+function normalizeWithdrawal(raw: unknown): WithdrawalRequest | null {
+  if (!raw || typeof raw !== 'object') return null
+  const request = raw as Partial<WithdrawalRequest>
+  if (typeof request.id !== 'string' || typeof request.upiId !== 'string' || typeof request.at !== 'string') return null
+  if (typeof request.amount !== 'number' || !Number.isFinite(request.amount) || request.amount <= 0) return null
+  return {
+    id: request.id,
+    amount: roundMoney(request.amount),
+    upiId: request.upiId,
+    at: request.at,
+    status: 'requested',
+  }
+}
+
 function normalizeMeta(user: User | null): UserMeta {
   const raw = (user?.user_metadata?.buykart ?? {}) as Partial<UserMeta>
+  const clickouts = Array.isArray(raw.clickouts)
+    ? raw.clickouts
+        .map((item) => normalizeClickout((item ?? {}) as Partial<Clickout>))
+        .filter((item): item is Clickout => item !== null)
+    : []
+  const withdrawals = Array.isArray(raw.withdrawals)
+    ? raw.withdrawals
+        .map((item) => normalizeWithdrawal(item))
+        .filter((item): item is WithdrawalRequest => item !== null)
+    : []
   return {
     wishlist: Array.isArray(raw.wishlist) ? raw.wishlist.filter((id): id is string => typeof id === 'string') : [],
     alerts: Array.isArray(raw.alerts)
-      ? raw.alerts.filter(
-          (alert): alert is PriceAlert =>
-            Boolean(alert) && typeof alert.productId === 'string' && typeof alert.targetPrice === 'number',
-        )
+      ? raw.alerts.map((item) => normalizeAlert(item)).filter((item): item is PriceAlert => item !== null)
       : [],
-    clickouts: Array.isArray(raw.clickouts)
-      ? raw.clickouts.filter(
-          (clickout): clickout is Clickout =>
-            Boolean(clickout) && typeof clickout.productId === 'string' && typeof clickout.cashback === 'number',
-        )
-      : [],
+    clickouts,
     walletAvailable:
       typeof raw.walletAvailable === 'number' && Number.isFinite(raw.walletAvailable) && raw.walletAvailable > 0
-        ? raw.walletAvailable
+        ? roundMoney(raw.walletAvailable)
         : 0,
-    withdrawals: Array.isArray(raw.withdrawals) ? (raw.withdrawals as WithdrawalRequest[]) : [],
+    withdrawals,
     notifications: raw.notifications !== false,
   }
 }
+
+type MetaUpdateResult = UserMeta | null | typeof NO_CHANGE
 
 interface AuthContextValue {
   user: User | null
@@ -53,7 +94,13 @@ interface AuthContextValue {
   toggleWishlist: (productId: string) => Promise<'added' | 'removed' | 'auth' | 'error'>
   addAlert: (productId: string, targetPrice: number) => Promise<boolean>
   removeAlert: (alertId: string) => Promise<boolean>
-  trackClickout: (payload: { productId: string; store: StoreId; price: number; cashback: number }) => Promise<void>
+  markAlertsTriggered: (hits: { id: string; price: number }[]) => Promise<void>
+  trackClickout: (payload: {
+    productId: string
+    store: StoreId
+    price: number
+    cashback: number
+  }) => Promise<'tracked' | 'duplicate' | 'auth' | 'error'>
   saveWithdrawal: (amount: number, upiId: string) => Promise<boolean>
   setNotifications: (enabled: boolean) => Promise<void>
 }
@@ -66,6 +113,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [initializing, setInitializing] = useState(true)
   const [loginOpen, setLoginOpen] = useState(false)
   const [loginMessage, setLoginMessage] = useState('')
+  const userRef = useRef<User | null>(null)
+  const writeQueueRef = useRef<Promise<unknown>>(Promise.resolve())
+  const settledUserRef = useRef<string | null>(null)
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient()
@@ -75,6 +125,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .getSession()
       .then(({ data }) => {
         if (!active) return
+        userRef.current = data.session?.user ?? null
         setUser(data.session?.user ?? null)
         setInitializing(false)
       })
@@ -83,6 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       })
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      userRef.current = session?.user ?? null
       setUser(session?.user ?? null)
       setInitializing(false)
     })
@@ -100,24 +152,60 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const closeLogin = useCallback(() => setLoginOpen(false), [])
 
+  /**
+   * All profile writes go through one queue and always start from the latest
+   * server copy, so background alert checks and user taps cannot overwrite each other.
+   */
   const persistMeta = useCallback(
-    async (next: UserMeta) => {
-      const supabase = getSupabaseBrowserClient()
-      try {
-        const { data, error } = await supabase.auth.updateUser({ data: { buykart: next } })
-        if (error || !data.user) {
-          toast('Could not save your changes. Please try again.', 'error')
+    (update: (current: UserMeta) => MetaUpdateResult): Promise<boolean> => {
+      const task = writeQueueRef.current.then(async () => {
+        const latest = userRef.current
+        if (!latest) return false
+        const current = normalizeMeta(latest)
+        const result = update(current)
+        if (result === null) return false
+        if (result === NO_CHANGE || result === current) return true
+        try {
+          const { data, error } = await getSupabaseBrowserClient().auth.updateUser({ data: { buykart: result } })
+          if (error || !data.user) {
+            toast('Could not save your changes. Please try again.', 'error')
+            return false
+          }
+          userRef.current = data.user
+          setUser(data.user)
+          return true
+        } catch {
+          toast('Could not reach Buykart. Check your connection and retry.', 'error')
           return false
         }
-        setUser(data.user)
-        return true
-      } catch {
-        toast('Could not reach Buykart. Check your connection and retry.', 'error')
-        return false
-      }
+      })
+      writeQueueRef.current = task.catch(() => false)
+      return task.catch(() => false)
     },
     [toast],
   )
+
+  // Cashback matures CASHBACK_CONFIRM_DAYS after Buy Now; settle it on login/app open.
+  useEffect(() => {
+    if (!user || initializing) return
+    if (settledUserRef.current === user.id) return
+    settledUserRef.current = user.id
+    const due = confirmEligibleClickouts(normalizeMeta(user).clickouts)
+    if (!due.changed) return
+    void persistMeta((current) => {
+      const settled = confirmEligibleClickouts(current.clickouts)
+      if (!settled.changed) return NO_CHANGE
+      return {
+        ...current,
+        clickouts: settled.clickouts,
+        walletAvailable: roundMoney(current.walletAvailable + settled.credited),
+      }
+    }).then((saved) => {
+      if (saved && due.credited > 0) {
+        toast(`${formatINR(due.credited)} cashback confirmed and added to your wallet`, 'success')
+      }
+    })
+  }, [user, initializing, persistMeta, toast])
 
   const toggleWishlist = useCallback<AuthContextValue['toggleWishlist']>(
     async (productId) => {
@@ -125,15 +213,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         openLogin()
         return 'auth'
       }
-      const current = normalizeMeta(user)
-      const exists = current.wishlist.includes(productId)
-      const next: UserMeta = {
-        ...current,
-        wishlist: exists ? current.wishlist.filter((id) => id !== productId) : [productId, ...current.wishlist],
-      }
-      const saved = await persistMeta(next)
+      let outcome: 'added' | 'removed' = 'added'
+      const saved = await persistMeta((current) => {
+        const exists = current.wishlist.includes(productId)
+        outcome = exists ? 'removed' : 'added'
+        return {
+          ...current,
+          wishlist: exists ? current.wishlist.filter((id) => id !== productId) : [productId, ...current.wishlist],
+        }
+      })
       if (!saved) return 'error'
-      return exists ? 'removed' : 'added'
+      return outcome
     },
     [user, openLogin, persistMeta],
   )
@@ -144,18 +234,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         openLogin()
         return false
       }
-      const current = normalizeMeta(user)
       const alert: PriceAlert = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         productId,
-        targetPrice,
+        targetPrice: Math.round(targetPrice),
         createdAt: new Date().toISOString(),
       }
-      const next: UserMeta = {
+      return persistMeta((current) => ({
         ...current,
         alerts: [alert, ...current.alerts.filter((item) => item.productId !== productId)].slice(0, 30),
-      }
-      return persistMeta(next)
+      }))
     },
     [user, openLogin, persistMeta],
   )
@@ -163,45 +251,91 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const removeAlert = useCallback<AuthContextValue['removeAlert']>(
     async (alertId) => {
       if (!user) return false
-      const current = normalizeMeta(user)
-      return persistMeta({ ...current, alerts: current.alerts.filter((item) => item.id !== alertId) })
+      return persistMeta((current) => ({
+        ...current,
+        alerts: current.alerts.filter((item) => item.id !== alertId),
+      }))
+    },
+    [user, persistMeta],
+  )
+
+  const markAlertsTriggered = useCallback<AuthContextValue['markAlertsTriggered']>(
+    async (hits) => {
+      if (!user || hits.length === 0) return
+      const triggedAt = new Date().toISOString()
+      const priceById = new Map(hits.map((hit) => [hit.id, hit.price]))
+      await persistMeta((current) => {
+        let changed = false
+        const alerts = current.alerts.map((alert) => {
+          const price = priceById.get(alert.id)
+          if (price === undefined) return alert
+          if (typeof alert.triggeredPrice === 'number' && price >= alert.triggeredPrice) return alert
+          changed = true
+          return { ...alert, triggeredAt: triggedAt, triggeredPrice: price }
+        })
+        return changed ? { ...current, alerts } : NO_CHANGE
+      })
     },
     [user, persistMeta],
   )
 
   const trackClickout = useCallback<AuthContextValue['trackClickout']>(
     async (payload) => {
-      if (!user) return
-      const current = normalizeMeta(user)
-      const clickout: Clickout = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        ...payload,
-        at: new Date().toISOString(),
+      if (!user) {
+        openLogin()
+        return 'auth'
       }
-      const saved = await persistMeta({ ...current, clickouts: [clickout, ...current.clickouts].slice(0, 12) })
-      if (!saved && current.clickouts.length === 0) {
-        toast('Cashback tracking could not sync — tap Buy Now again to retry.', 'error')
-      }
+      let outcome: 'tracked' | 'duplicate' = 'tracked'
+      const saved = await persistMeta((current) => {
+        const now = Date.now()
+        const duplicate = current.clickouts.some(
+          (clickout) =>
+            clickout.productId === payload.productId &&
+            clickout.store === payload.store &&
+            now - new Date(clickout.at).getTime() < 60_000,
+        )
+        if (duplicate) {
+          outcome = 'duplicate'
+          return NO_CHANGE
+        }
+        const clickout: Clickout = {
+          id: `${now}-${Math.random().toString(36).slice(2, 7)}`,
+          orderRef: makeOrderRef(new Date(now)),
+          productId: payload.productId,
+          store: payload.store,
+          price: payload.price,
+          cashback: roundMoney(payload.cashback),
+          at: new Date(now).toISOString(),
+          status: 'pending',
+        }
+        return { ...current, clickouts: [clickout, ...current.clickouts].slice(0, 50) }
+      })
+      if (!saved) return 'error'
+      return outcome
     },
-    [user, persistMeta, toast],
+    [user, openLogin, persistMeta],
   )
 
   const saveWithdrawal = useCallback<AuthContextValue['saveWithdrawal']>(
     async (amount, upiId) => {
       if (!user) return false
-      const current = normalizeMeta(user)
-      if (amount <= 0 || amount > current.walletAvailable) return false
-      const request: WithdrawalRequest = {
-        id: `${Date.now()}`,
-        amount,
-        upiId,
-        at: new Date().toISOString(),
-        status: 'requested',
-      }
-      return persistMeta({
-        ...current,
-        walletAvailable: Math.max(0, current.walletAvailable - amount),
-        withdrawals: [request, ...current.withdrawals],
+      if (!Number.isFinite(amount) || amount <= 0) return false
+      const cleanUpi = upiId.trim()
+      if (!cleanUpi) return false
+      return persistMeta((current) => {
+        if (amount > current.walletAvailable) return null
+        const request: WithdrawalRequest = {
+          id: `${Date.now()}`,
+          amount: roundMoney(amount),
+          upiId: cleanUpi,
+          at: new Date().toISOString(),
+          status: 'requested',
+        }
+        return {
+          ...current,
+          walletAvailable: roundMoney(Math.max(0, current.walletAvailable - amount)),
+          withdrawals: [request, ...current.withdrawals],
+        }
       })
     },
     [user, persistMeta],
@@ -210,8 +344,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const setNotifications = useCallback<AuthContextValue['setNotifications']>(
     async (enabled) => {
       if (!user) return
-      const current = normalizeMeta(user)
-      await persistMeta({ ...current, notifications: enabled })
+      await persistMeta((current) => ({ ...current, notifications: enabled }))
     },
     [user, persistMeta],
   )
@@ -223,6 +356,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Local session is cleared below even if the network call fails.
     }
+    userRef.current = null
+    settledUserRef.current = null
     setUser(null)
   }, [])
 
@@ -241,6 +376,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       toggleWishlist,
       addAlert,
       removeAlert,
+      markAlertsTriggered,
       trackClickout,
       saveWithdrawal,
       setNotifications,
@@ -257,6 +393,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       toggleWishlist,
       addAlert,
       removeAlert,
+      markAlertsTriggered,
       trackClickout,
       saveWithdrawal,
       setNotifications,
