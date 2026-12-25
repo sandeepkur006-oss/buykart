@@ -1,0 +1,189 @@
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import { AnimatePresence, motion } from 'framer-motion'
+import { BellRing, ChevronDown, Eraser, FileText, HelpCircle, Mail, ShieldCheck } from 'lucide-react'
+import { useAuth } from '@/components/providers/auth-provider'
+import { useToast } from '@/components/providers/toast-provider'
+import { FAQS } from '@/lib/content'
+import { cn } from '@/lib/utils'
+
+const LEGAL_LINKS = [
+  { href: '/legal/privacy', label: 'Privacy Policy', icon: ShieldCheck },
+  { href: '/legal/terms', label: 'Terms of Use', icon: FileText },
+  { href: '/legal/affiliate', label: 'Affiliate Disclosure', icon: FileText },
+]
+
+export function SettingsSection() {
+  const { user, meta, setNotifications } = useAuth()
+  const { toast } = useToast()
+  const [guestNotifications, setGuestNotifications] = useState(true)
+  const [openFaq, setOpenFaq] = useState<number | null>(0)
+  const [clearing, setClearing] = useState(false)
+
+  const notifications = user ? meta.notifications : guestNotifications
+
+  const handleToggle = async () => {
+    const next = !notifications
+    if (user) {
+      await setNotifications(next)
+    } else {
+      setGuestNotifications(next)
+    }
+    toast(next ? 'Price drop notifications on' : 'Price drop notifications off')
+  }
+
+  const handleClearCache = async () => {
+    setClearing(true)
+    try {
+      if (typeof caches !== 'undefined') {
+        const keys = await caches.keys()
+        await Promise.all(keys.map((key) => caches.delete(key)))
+      }
+      navigator.serviceWorker?.controller?.postMessage({ type: 'CLEAR_CACHE' })
+      toast('Cache cleared — fresh prices will load now', 'success')
+    } catch {
+      toast('Could not clear cache. Please try again.', 'error')
+    } finally {
+      setClearing(false)
+    }
+  }
+
+  return (
+    <section id="settings" className="scroll-mt-24 space-y-3">
+      <div>
+        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-deep">Preferences</p>
+        <h2 className="text-[22px] font-extrabold leading-tight tracking-tight text-foreground">App Settings</h2>
+      </div>
+
+      <div className="overflow-hidden rounded-[1.75rem] border border-line/70 bg-card shadow-sm shadow-ink/5">
+        <div className="flex items-center gap-3 p-4">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand-deep">
+            <BellRing aria-hidden="true" className="h-[18px] w-[18px]" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p id="notif-label" className="text-sm font-extrabold text-foreground">
+              Price drop notifications
+            </p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+              Alerts for saved products hitting your target price.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={notifications}
+            aria-labelledby="notif-label"
+            onClick={handleToggle}
+            className={cn(
+              'relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200',
+              notifications ? 'bg-brand' : 'bg-line',
+            )}
+          >
+            <span
+              className={cn(
+                'absolute top-1 h-5 w-5 rounded-full bg-card shadow-sm transition-all duration-200',
+                notifications ? 'left-6' : 'left-1',
+              )}
+            />
+          </button>
+        </div>
+
+        <div className="h-px bg-line/70" />
+
+        <button
+          type="button"
+          onClick={handleClearCache}
+          disabled={clearing}
+          className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-surface/70 disabled:opacity-70"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-surface text-foreground">
+            <Eraser aria-hidden="true" className="h-[18px] w-[18px]" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-extrabold text-foreground">Clear app cache</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+              Refresh prices, images and the offline app shell.
+            </p>
+          </div>
+          <ChevronDown
+            aria-hidden="true"
+            className={cn('h-4 w-4 -rotate-90 shrink-0 text-muted-foreground', clearing && 'animate-spin')}
+          />
+        </button>
+      </div>
+
+      <div className="overflow-hidden rounded-[1.75rem] border border-line/70 bg-card shadow-sm shadow-ink/5">
+        <div className="flex items-center gap-2.5 px-4 pb-1 pt-4">
+          <HelpCircle aria-hidden="true" className="h-4 w-4 text-brand-deep" />
+          <h3 className="text-sm font-extrabold tracking-tight text-foreground">Help &amp; Feedback</h3>
+        </div>
+        <ul className="divide-y divide-line/70 px-4">
+          {FAQS.map((faq, index) => {
+            const open = openFaq === index
+            return (
+              <li key={faq.q}>
+                <button
+                  type="button"
+                  onClick={() => setOpenFaq(open ? null : index)}
+                  aria-expanded={open}
+                  className="flex w-full items-center justify-between gap-3 py-3 text-left"
+                >
+                  <span className="text-[13px] font-bold leading-snug text-foreground">{faq.q}</span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={cn(
+                      'h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200',
+                      open && 'rotate-180',
+                    )}
+                  />
+                </button>
+                <AnimatePresence initial={false}>
+                  {open && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.22, ease: 'easeOut' }}
+                      className="overflow-hidden"
+                    >
+                      <p className="pb-3 text-xs leading-relaxed text-muted-foreground">{faq.a}</p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </li>
+            )
+          })}
+        </ul>
+        <a
+          href="mailto:support@buykart.app?subject=Buykart%20feedback"
+          className="flex items-center gap-2 border-t border-line/70 px-4 py-3.5 text-xs font-bold text-brand-deep transition hover:bg-surface/70"
+        >
+          <Mail aria-hidden="true" className="h-4 w-4" />
+          Still need help? Email support@buykart.app
+        </a>
+      </div>
+
+      <div className="overflow-hidden rounded-[1.75rem] border border-line/70 bg-card shadow-sm shadow-ink/5">
+        {LEGAL_LINKS.map((item, index) => {
+          const Icon = item.icon
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                'flex items-center gap-3 px-4 py-3.5 transition hover:bg-surface/70',
+                index > 0 && 'border-t border-line/70',
+              )}
+            >
+              <Icon aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
+              <span className="flex-1 text-[13px] font-bold text-foreground">{item.label}</span>
+              <ChevronDown aria-hidden="true" className="h-4 w-4 -rotate-90 text-muted-foreground" />
+            </Link>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
