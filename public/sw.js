@@ -1,4 +1,4 @@
-const CACHE = 'buykart-shell-v2'
+const CACHE = 'buykart-shell-v3'
 
 const CORE_ASSETS = [
   '/',

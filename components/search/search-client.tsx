@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Loader2, Search, SearchX, SlidersHorizontal, Sparkles, X } from 'lucide-react'
 import useSWR from 'swr'
 import { ProductCard } from '@/components/product-card'
+import { StoreLogo } from '@/components/store-logo'
 import { useNetwork } from '@/components/providers/network-provider'
 import {
   AUDIENCE_FILTERS,
@@ -92,7 +93,7 @@ function CompareApps({ query }: { query: string }) {
                 aria-label={`Search ${query || 'trending offers'} on ${store.name}`}
                 className="flex h-full flex-col items-center gap-1 rounded-2xl border border-line/70 bg-glass px-1 py-2.5 text-center transition duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md hover:shadow-brand/10 active:scale-95"
               >
-                <img src={store.logo} alt="" loading="lazy" className="h-9 w-9 object-contain p-1" />
+                <StoreLogo store={store} className="h-11 w-11" />
                 <span className="w-full truncate text-[11px] font-bold leading-none text-foreground">{store.name}</span>
                 <span className="text-[10px] font-bold leading-none text-brand-deep">Search →</span>
               </a>
@@ -264,7 +265,7 @@ function FilterSheet({
                         active={filters.stores.includes(id)}
                         onClick={() => onUpdate({ stores: toggleValue(filters.stores, id) })}
                       >
-                        <img src={store.logo} alt="" className="h-4 w-4 object-contain" />
+                        <StoreLogo store={store} className="h-4 w-4" />
                         {store.name}
                       </Chip>
                     )

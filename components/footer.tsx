@@ -17,7 +17,7 @@ export function Footer({ socials }: { socials: SocialLink[] }) {
 
       <div className="mt-5 flex items-center justify-center gap-2">
         <span className="text-[13px] font-medium text-muted-foreground">Powered by</span>
-        <img src="/icons/splash-logo.png" alt="" className="h-6 w-6 rounded-lg object-cover" />
+        <img src="/icons/splash-logo.png" alt="" loading="lazy" decoding="async" className="h-6 w-6 rounded-lg object-cover" />
         <span className="text-[15px] font-extrabold tracking-tight text-foreground">Buykart</span>
       </div>
 
@@ -32,7 +32,13 @@ export function Footer({ socials }: { socials: SocialLink[] }) {
               aria-label={`Buykart on ${social.name}`}
               className="flex h-9 w-9 items-center justify-center rounded-full bg-ink transition hover:bg-brand active:scale-95"
             >
-              <img src={social.icon} alt="" className="h-[15px] w-[15px] object-contain brightness-0 invert" />
+              <img
+                src={social.icon}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="h-[15px] w-[15px] object-contain brightness-0 invert"
+              />
             </a>
           </li>
         ))}

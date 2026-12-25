@@ -1,17 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { Bell, Gift, Heart } from 'lucide-react'
 import { useAuth } from '@/components/providers/auth-provider'
-import { SearchForm } from '@/components/search-form'
 
 export function Header() {
-  const pathname = usePathname()
   const router = useRouter()
   const { user, meta, openLogin } = useAuth()
-
-  const showSearchRow = pathname === '/'
 
   const wishlistCount = meta.wishlist.length
   const alertCount = meta.alerts.length
@@ -82,12 +78,6 @@ export function Header() {
           </Link>
         </div>
       </div>
-
-      {showSearchRow && (
-        <div className="px-4 pb-3">
-          <SearchForm />
-        </div>
-      )}
     </header>
   )
 }

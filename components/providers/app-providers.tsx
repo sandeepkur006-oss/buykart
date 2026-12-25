@@ -1,5 +1,6 @@
 'use client'
 
+import { SWRConfig } from 'swr'
 import { AuthProvider } from '@/components/providers/auth-provider'
 import { NetworkProvider } from '@/components/providers/network-provider'
 import { ToastProvider } from '@/components/providers/toast-provider'
@@ -12,24 +13,33 @@ import { PwaRegister } from '@/components/pwa-register'
 import { SplashScreen } from '@/components/splash-screen'
 import type { AppSettings } from '@/lib/types'
 
+const SWR_DEFAULTS = {
+  revalidateOnFocus: false,
+  revalidateIfStale: false,
+  dedupingInterval: 30000,
+  keepPreviousData: true,
+}
+
 export function AppProviders({ settings, children }: { settings: AppSettings; children: React.ReactNode }) {
   return (
-    <NetworkProvider>
-      <ToastProvider>
-        <AuthProvider>
-          <PwaRegister />
-          <SplashScreen />
-          <div className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-background shadow-2xl shadow-ink/15">
-            <Header />
-            <main className="flex-1">{children}</main>
-            <Footer socials={settings.socials} />
-            <div aria-hidden="true" className="h-[calc(4rem+env(safe-area-inset-bottom))]" />
-          </div>
-          <BottomNav />
-          <LoginModal />
-          <OfflineScreen />
-        </AuthProvider>
-      </ToastProvider>
-    </NetworkProvider>
+    <SWRConfig value={SWR_DEFAULTS}>
+      <NetworkProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <PwaRegister />
+            <SplashScreen />
+            <div className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-background shadow-2xl shadow-ink/15">
+              <Header />
+              <main className="flex-1">{children}</main>
+              <Footer socials={settings.socials} />
+              <div aria-hidden="true" className="h-[calc(4rem+env(safe-area-inset-bottom))]" />
+            </div>
+            <BottomNav />
+            <LoginModal />
+            <OfflineScreen />
+          </AuthProvider>
+        </ToastProvider>
+      </NetworkProvider>
+    </SWRConfig>
   )
 }

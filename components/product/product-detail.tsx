@@ -20,6 +20,7 @@ import { PriceAlertSheet } from '@/components/product/price-alert-sheet'
 import { PriceHistoryChart } from '@/components/product/price-history-chart'
 import { ProductCard } from '@/components/product-card'
 import { SectionHeading } from '@/components/section-heading'
+import { StoreLogo } from '@/components/store-logo'
 import { useAuth } from '@/components/providers/auth-provider'
 import { useToast } from '@/components/providers/toast-provider'
 import { DEAL_MOOD_META } from '@/lib/catalog'
@@ -114,6 +115,9 @@ export function ProductDetail({ product, related }: { product: Product; related:
               src={product.image}
               alt={`${product.title} — ${GALLERY[slide].label}`}
               draggable={false}
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
               initial={{ opacity: 0.35, scale: 1.015 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
@@ -154,7 +158,13 @@ export function ProductDetail({ product, related }: { product: Product; related:
                   slide === index ? 'border-brand ring-2 ring-brand/25' : 'border-card',
                 )}
               >
-                <img src={product.image} alt="" className={cn('h-full w-full object-cover', item.zoom)} />
+                <img
+                  src={product.image}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className={cn('h-full w-full object-cover', item.zoom)}
+                />
               </button>
             ))}
           </div>
@@ -237,8 +247,8 @@ export function ProductDetail({ product, related }: { product: Product; related:
           </div>
 
           <div className="mt-4 flex items-center gap-3">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-glass p-2.5 shadow-sm">
-              <img src={bestStore.logo} alt={`${bestStore.name} logo`} className="h-full w-full object-contain" />
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center">
+              <StoreLogo store={bestStore} className="h-full w-full" priority />
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-base font-extrabold text-background">{bestStore.name}</p>
@@ -331,8 +341,8 @@ export function ProductDetail({ product, related }: { product: Product; related:
                     >
                       {index + 1}
                     </span>
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-line bg-glass p-2">
-                      <img src={store.logo} alt={`${store.name} logo`} loading="lazy" className="h-full w-full object-contain" />
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center">
+                      <StoreLogo store={store} className="h-full w-full" />
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">

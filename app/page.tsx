@@ -5,6 +5,7 @@ import { CashbackVault } from '@/components/home/cashback-vault'
 import { CategoryScroller } from '@/components/home/category-scroller'
 import { MegaHero } from '@/components/home/mega-hero'
 import { ProductCard } from '@/components/product-card'
+import { SearchForm } from '@/components/search-form'
 import { SectionHeading } from '@/components/section-heading'
 
 export const revalidate = 300
@@ -33,6 +34,9 @@ export default async function HomePage() {
   return (
     <div className="space-y-5 pb-2 pt-3">
       <div className="space-y-4">
+        <div className="px-4">
+          <SearchForm />
+        </div>
         <MegaHero banner={banners.hero[0]} />
         <CategoryScroller />
         <CashbackVault />

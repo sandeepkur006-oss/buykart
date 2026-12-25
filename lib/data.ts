@@ -1,4 +1,5 @@
 import { cache } from 'react'
+import { unstable_cache } from 'next/cache'
 import { getSupabaseServerClient } from './supabase/server'
 import { TABLES } from './supabase/config'
 import { CATALOG, buildProductFromSupabaseRow } from './catalog'
@@ -36,7 +37,8 @@ function dedupeById(products: Product[]) {
 }
 
 /** Live app_settings row from Supabase, with sensible defaults if unavailable. */
-export const getAppSettings = cache(async (): Promise<AppSettings> => {
+const fetchAppSettings = unstable_cache(
+  async (): Promise<AppSettings> => {
   try {
     const supabase = getSupabaseServerClient()
     const { data, error } = await supabase
@@ -69,10 +71,16 @@ export const getAppSettings = cache(async (): Promise<AppSettings> => {
   } catch {
     return DEFAULT_SETTINGS
   }
-})
+  },
+  ['buykart:app-settings'],
+  { revalidate: 300, tags: ['buykart:settings'] },
+)
+
+export const getAppSettings = cache(fetchAppSettings)
 
 /** Products added from the Buykart admin panel (Supabase `products` table). */
-export const getSupabaseProducts = cache(async (): Promise<Product[]> => {
+const fetchSupabaseProducts = unstable_cache(
+  async (): Promise<Product[]> => {
   try {
     const supabase = getSupabaseServerClient()
     const { data, error } = await supabase
@@ -91,7 +99,12 @@ export const getSupabaseProducts = cache(async (): Promise<Product[]> => {
   } catch {
     return []
   }
-})
+  },
+  ['buykart:supabase-products'],
+  { revalidate: 300, tags: ['buykart:products'] },
+)
+
+export const getSupabaseProducts = cache(fetchSupabaseProducts)
 
 /**
  * Product feed for the app: valid live Supabase rows come first, followed by the
@@ -130,7 +143,8 @@ function sectionKeyFor(categoryName: string) {
  * like "." — those rows still supply the artwork, so they fall back to Buykart copy
  * instead of being dropped or rendered untitled.
  */
-export const getBanners = cache(async (): Promise<{ hero: HeroBanner[]; promos: Record<string, PromoBanner> }> => {
+const fetchBanners = unstable_cache(
+  async (): Promise<{ hero: HeroBanner[]; promos: Record<string, PromoBanner> }> => {
   const hero: HeroBanner[] = []
   const promos: Record<string, PromoBanner> = { ...SECTION_PROMOS }
 
@@ -183,4 +197,9 @@ export const getBanners = cache(async (): Promise<{ hero: HeroBanner[]; promos: 
     hero: hero.length > 0 ? [...hero, ...HERO_BANNERS] : HERO_BANNERS,
     promos,
   }
-})
+  },
+  ['buykart:banners'],
+  { revalidate: 300, tags: ['buykart:banners'] },
+)
+
+export const getBanners = cache(fetchBanners)

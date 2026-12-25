@@ -2,8 +2,10 @@
 
 import Link from 'next/link'
 import { Heart, Star } from 'lucide-react'
+import { StoreLogo } from '@/components/store-logo'
 import { useAuth } from '@/components/providers/auth-provider'
 import { useToast } from '@/components/providers/toast-provider'
+import { SmartImage } from '@/components/ui/smart-image'
 import { formatCount, formatINR } from '@/lib/format'
 import { STORES } from '@/lib/stores'
 import type { Product } from '@/lib/types'
@@ -32,10 +34,9 @@ export function ProductCard({ product, className }: { product: Product; classNam
     >
       <Link href={`/product/${product.id}`} className="flex flex-1 flex-col">
         <div className="relative aspect-square overflow-hidden rounded-t-3xl bg-surface">
-          <img
+          <SmartImage
             src={product.image}
             alt={product.title}
-            loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
           />
           <span
@@ -76,9 +77,7 @@ export function ProductCard({ product, className }: { product: Product; classNam
 
           <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line/70 pt-2.5">
             <span className="inline-flex min-w-0 items-center gap-1.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-line bg-glass p-1">
-                <img src={store.logo} alt="" className="h-full w-full object-contain" loading="lazy" />
-              </span>
+              <StoreLogo store={store} className="h-5 w-5 shrink-0" />
               <span className="truncate text-[11px] font-bold text-foreground">on {store.name}</span>
             </span>
             <span className="shrink-0 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-extrabold text-foreground">

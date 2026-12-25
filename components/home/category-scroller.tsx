@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { SmartImage } from '@/components/ui/smart-image'
 import { CATEGORY_TILES } from '@/lib/content'
 
 export function CategoryScroller() {
@@ -14,12 +15,10 @@ export function CategoryScroller() {
               href={tile.href}
               className="group flex w-[80px] flex-col items-center gap-1.5 text-center"
             >
-              <span className="overflow-hidden rounded-[1.35rem] border border-line/70 bg-surface shadow-sm shadow-ink/5 transition duration-200 group-hover:-translate-y-0.5 group-hover:shadow-md group-hover:shadow-ink/10 group-active:scale-95">
-                <img
+              <span className="relative block overflow-hidden rounded-[1.35rem] border border-line/70 bg-surface shadow-sm shadow-ink/5 transition duration-200 group-hover:-translate-y-0.5 group-hover:shadow-md group-hover:shadow-ink/10 group-active:scale-95">
+                <SmartImage
                   src={tile.image}
                   alt=""
-                  loading="lazy"
-                  draggable={false}
                   className="aspect-square w-[80px] object-cover"
                 />
               </span>
