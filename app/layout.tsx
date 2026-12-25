@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Fraunces, Outfit } from 'next/font/google'
+import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 import { AppProviders } from '@/components/providers/app-providers'
 import { getAppSettings } from '@/lib/data'
@@ -76,6 +77,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="en-IN" className={`${outfit.variable} ${fraunces.variable} bg-background`}>
       <body className="min-h-dvh bg-shell font-sans text-foreground antialiased">
         <AppProviders settings={settings}>{children}</AppProviders>
+        <Analytics />
       </body>
     </html>
   )
