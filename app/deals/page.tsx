@@ -4,7 +4,7 @@ import { BellPlus } from 'lucide-react'
 import { getAppSettings, getBanners, getProducts } from '@/lib/data'
 import { DealBanner } from '@/components/deals/deal-banner'
 import { HowCashbackWorks } from '@/components/deals/how-cashback-works'
-import { HeroCarousel } from '@/components/home/hero-carousel'
+import { MegaHero } from '@/components/home/mega-hero'
 import { ProductCard } from '@/components/product-card'
 import { SearchForm } from '@/components/search-form'
 
@@ -70,7 +70,7 @@ export default async function DealsPage() {
         <div className="px-4">
           <SearchForm placeholder="Search any product to compare prices" />
         </div>
-        <HeroCarousel banners={banners.hero} />
+        <MegaHero banner={banners.hero[0]} />
         <HowCashbackWorks percentage={settings.userCashbackPercentage} minOrder={settings.minOrderForCashback} />
       </div>
 

@@ -11,7 +11,7 @@ export function Header() {
   const router = useRouter()
   const { user, meta, openLogin } = useAuth()
 
-  const showSearchRow = pathname !== '/search' && pathname !== '/deals'
+  const showSearchRow = pathname === '/'
 
   const wishlistCount = meta.wishlist.length
   const alertCount = meta.alerts.length
@@ -29,7 +29,7 @@ export function Header() {
       openLogin()
       return
     }
-    router.push('/profile#wishlist')
+    router.push('/wishlist')
   }
 
   return (

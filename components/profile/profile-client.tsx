@@ -4,11 +4,9 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  ArrowRight,
   ChevronDown,
   Copy,
   Gift,
-  Heart,
   Loader2,
   LogOut,
   Share2,
@@ -17,7 +15,6 @@ import {
   X,
 } from 'lucide-react'
 import { AuthForm } from '@/components/auth/auth-form'
-import { ProductCard } from '@/components/product-card'
 import { SettingsSection } from '@/components/profile/settings-section'
 import { useAuth } from '@/components/providers/auth-provider'
 import { useToast } from '@/components/providers/toast-provider'
@@ -208,9 +205,6 @@ export function ProfileClient({ settings, products }: { settings: AppSettings; p
   const [busyAction, setBusyAction] = useState<string | null>(null)
 
   const productMap = useMemo(() => new Map(products.map((product) => [product.id, product])), [products])
-  const wishlistProducts = meta.wishlist
-    .map((id) => productMap.get(id))
-    .filter((product): product is Product => Boolean(product))
 
   const pendingCashback = meta.clickouts.reduce(
     (sum, clickout) => sum + (Number.isFinite(clickout.cashback) ? clickout.cashback : 0),
@@ -459,54 +453,6 @@ export function ProfileClient({ settings, products }: { settings: AppSettings; p
                 </span>
               </div>
             ))}
-          </div>
-        )}
-      </section>
-
-      <section id="wishlist" aria-label="My Wishlist" className="scroll-mt-24 space-y-3">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-deep">Saved For Later</p>
-            <h2 className="text-[22px] font-extrabold leading-tight tracking-tight text-foreground">My Wishlist</h2>
-            <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-              {wishlistProducts.length > 0
-                ? `${wishlistProducts.length} saved product${wishlistProducts.length === 1 ? '' : 's'}`
-                : 'Your hearted products live here'}
-            </p>
-          </div>
-          {wishlistProducts.length > 0 && (
-            <Link
-              href="/search"
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface px-3 py-1.5 text-[11px] font-bold text-foreground transition hover:bg-brand-soft hover:text-brand-deep"
-            >
-              Add more
-              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-            </Link>
-          )}
-        </div>
-
-        {wishlistProducts.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3">
-            {wishlistProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-[1.75rem] border border-dashed border-line bg-card p-6 text-center">
-            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-soft text-rose">
-              <Heart aria-hidden="true" className="h-6 w-6" />
-            </span>
-            <h3 className="mt-3 text-base font-extrabold text-foreground">No saved products yet</h3>
-            <p className="mx-auto mt-1 max-w-[250px] text-xs leading-relaxed text-muted-foreground">
-              Tap the heart on any product to keep it here and track its price.
-            </p>
-            <Link
-              href="/"
-              className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-5 text-xs font-extrabold text-card shadow-lg shadow-brand/25"
-            >
-              Explore Hot Deals
-              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-            </Link>
           </div>
         )}
       </section>

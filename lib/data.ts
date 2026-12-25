@@ -2,8 +2,8 @@ import { cache } from 'react'
 import { getSupabaseServerClient } from './supabase/server'
 import { TABLES } from './supabase/config'
 import { CATALOG, buildProductFromSupabaseRow } from './catalog'
-import { DEFAULT_SETTINGS, DEFAULT_SOCIALS, HERO_BANNERS, PROMO_BANNERS } from './content'
-import type { AppSettings, HeroBanner, Product, PromoBanner, PromoTheme } from './types'
+import { DEFAULT_SETTINGS, DEFAULT_SOCIALS, HERO_BANNERS, SECTION_PROMOS } from './content'
+import type { AppSettings, HeroBanner, Product, PromoBanner } from './types'
 
 function asString(value: unknown, fallback = '') {
   return typeof value === 'string' && value.trim() ? value.trim() : fallback
@@ -118,12 +118,21 @@ export const getProduct = cache(async (idOrSlug: string): Promise<Product | null
   )
 })
 
-const PROMO_THEMES: PromoTheme[] = ['emerald', 'midnight', 'festive']
+function sectionKeyFor(categoryName: string) {
+  const value = categoryName.trim().toLowerCase()
+  if (!value) return null
+  if (value.includes('home') || value.includes('kitchen')) return 'home'
+  return Object.keys(SECTION_PROMOS).find((key) => key !== 'hot' && value.includes(key)) ?? null
+}
 
-/** Active banners from Supabase, topped up with curated Buykart banners. */
-export const getBanners = cache(async (): Promise<{ hero: HeroBanner[]; promo: PromoBanner[] }> => {
+/**
+ * Active banners from Supabase `banners`. Admin rows often keep a placeholder title
+ * like "." — those rows still supply the artwork, so they fall back to Buykart copy
+ * instead of being dropped or rendered untitled.
+ */
+export const getBanners = cache(async (): Promise<{ hero: HeroBanner[]; promos: Record<string, PromoBanner> }> => {
   const hero: HeroBanner[] = []
-  const promo: PromoBanner[] = []
+  const promos: Record<string, PromoBanner> = { ...SECTION_PROMOS }
 
   try {
     const supabase = getSupabaseServerClient()
@@ -133,40 +142,37 @@ export const getBanners = cache(async (): Promise<{ hero: HeroBanner[]; promo: P
       for (const raw of data as Record<string, unknown>[]) {
         const title = asString(raw.title)
         const image = asString(raw.image_url)
-        if (!isMeaningfulTitle(title)) continue
-
         const rawLink = asString(raw.link_url) || asString(raw.target_link)
-        const href = rawLink.startsWith('/') || isWebUrl(rawLink) ? rawLink : '/deals'
         const type = asString(raw.banner_type).toLowerCase()
-        const placement = asString(raw.placement).toLowerCase()
-        const isPromo = /promo|deal|offer|triple|strip/.test(`${type} ${placement}`)
-        const id = `sb-banner-${asString(raw.id, String(hero.length + promo.length))}`
+        const categoryKey = sectionKeyFor(asString(raw.category_name) || asString(raw.placement))
 
-        if (isPromo) {
-          promo.push({
-            id,
-            kicker: 'Buykart Special',
-            title,
-            highlight: 'Limited period offer',
-            subtitle: placement || 'Handpicked by the Buykart team',
-            cta: 'Shop Now',
-            href,
-            theme: PROMO_THEMES[promo.length % PROMO_THEMES.length],
-            offer: 'DEAL',
+        if (type.includes('category') || categoryKey) {
+          if (!categoryKey) continue
+          const fallback = SECTION_PROMOS[categoryKey]
+          promos[categoryKey] = {
+            ...fallback,
+            id: `sb-banner-${asString(raw.id, categoryKey)}`,
+            title: isMeaningfulTitle(title) ? title : fallback.title,
+            href: rawLink.startsWith('/') || isWebUrl(rawLink) ? rawLink : fallback.href,
             source: 'supabase',
-          })
-        } else if (isWebUrl(image)) {
-          hero.push({
-            id,
-            title,
-            subtitle: 'Handpicked offer live on Buykart right now.',
-            badge: 'Buykart Exclusive',
-            cta: 'Shop Now',
-            image,
-            href,
-            source: 'supabase',
-          })
+          }
+          continue
         }
+
+        if (!isWebUrl(image)) continue
+        const named = isMeaningfulTitle(title)
+        hero.push({
+          id: `sb-banner-${asString(raw.id, String(hero.length))}`,
+          title: named ? title : 'Buykart Mega Sale',
+          subtitle: named
+            ? 'Handpicked offer live on Buykart right now.'
+            : 'Handpicked offers across your favourite shopping apps — compare, save and earn cashback.',
+          badge: 'Buykart Exclusive',
+          cta: 'Shop Now',
+          image,
+          href: rawLink.startsWith('/') || isWebUrl(rawLink) ? rawLink : '/deals',
+          source: 'supabase',
+        })
       }
     }
   } catch {
@@ -175,6 +181,6 @@ export const getBanners = cache(async (): Promise<{ hero: HeroBanner[]; promo: P
 
   return {
     hero: hero.length > 0 ? [...hero, ...HERO_BANNERS] : HERO_BANNERS,
-    promo: promo.length > 0 ? [...promo, ...PROMO_BANNERS] : PROMO_BANNERS,
+    promos,
   }
 })

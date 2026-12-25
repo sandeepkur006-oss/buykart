@@ -34,44 +34,90 @@ export const HERO_BANNERS: HeroBanner[] = [
   },
 ]
 
-export const PROMO_BANNERS: PromoBanner[] = [
-  {
-    id: 'promo-fashion',
-    kicker: 'Fashion Fest',
-    title: 'Mega Fashion & Lifestyle Loot',
-    highlight: 'Up to 70% OFF + extra cashback',
-    subtitle: 'Myntra, Ajio, Meesho & more — all in one place',
-    cta: 'Shop Fashion',
-    href: '/search?cat=Fashion',
+export const CATEGORY_TILES: { id: string; label: string; image: string; href: string }[] = [
+  { id: 'electronics', label: 'Electronics', image: '/categories/electronics.png', href: '/search?cat=Electronics' },
+  { id: 'all', label: 'All', image: '/categories/all.png', href: '/search' },
+  { id: 'fashion', label: 'Fashion', image: '/categories/fashion.png', href: '/search?cat=Fashion' },
+  { id: 'beauty', label: 'Beauty', image: '/categories/beauty.png', href: '/search?cat=Beauty' },
+  { id: 'mobiles', label: 'Mobiles', image: '/categories/mobiles.png', href: '/search?cat=Mobiles' },
+  { id: 'home', label: 'Home', image: '/categories/home.png', href: '/search?cat=Home%20%26%20Kitchen' },
+]
+
+/** Wide promo banner shown above each Home section; overridable from Supabase `banners`. */
+export const SECTION_PROMOS: Record<string, PromoBanner> = {
+  hot: {
+    id: 'section-hot',
+    kicker: 'Aaj Ke Dhamaka',
+    title: 'Best Deals Curated For You',
+    highlight: 'Lowest prices across 8 apps + real cashback',
+    subtitle: 'Ranked by Buykart Deal Score, not just discount tags',
+    cta: 'Shop Hot Deals',
+    href: '/deals',
     theme: 'emerald',
-    offer: '-70%',
+    offer: 'TOP RATED',
     source: 'curated',
   },
-  {
-    id: 'promo-mobiles',
+  mobiles: {
+    id: 'section-mobiles',
     kicker: 'Flagship Week',
     title: 'Smartphones At Their Lowest Price',
-    highlight: 'Price-drop verified across 6 apps',
-    subtitle: 'Compare before you buy — never overpay again',
+    highlight: 'Price-drop verified across 6 shopping apps',
+    subtitle: 'Compare every store before you buy',
     cta: 'Compare Mobiles',
     href: '/search?cat=Mobiles',
     theme: 'midnight',
     offer: 'LOWEST',
     source: 'curated',
   },
-  {
-    id: 'promo-beauty',
+  electronics: {
+    id: 'section-electronics',
+    kicker: 'Gadget Fest',
+    title: 'Audio, Wearables & Laptop Loot',
+    highlight: 'Up to 60% OFF + extra cashback',
+    subtitle: 'Earbuds, smartwatches and more at verified lows',
+    cta: 'Shop Electronics',
+    href: '/search?cat=Electronics',
+    theme: 'emerald',
+    offer: '-60%',
+    source: 'curated',
+  },
+  fashion: {
+    id: 'section-fashion',
+    kicker: 'Fashion Fest',
+    title: 'Mega Fashion & Lifestyle Loot',
+    highlight: 'Up to 70% OFF + extra cashback',
+    subtitle: 'Myntra, Ajio, Meesho & more in one place',
+    cta: 'Shop Fashion',
+    href: '/search?cat=Fashion',
+    theme: 'festive',
+    offer: '-70%',
+    source: 'curated',
+  },
+  beauty: {
+    id: 'section-beauty',
     kicker: 'Daily Steals',
     title: 'Beauty & Essentials Bonanza',
     highlight: 'Fresh deals every day + real cashback',
     subtitle: 'Nykaa, Mamaearth, Shyaway & more',
     cta: 'Explore Beauty',
     href: '/search?cat=Beauty',
-    theme: 'festive',
+    theme: 'midnight',
     offer: '+12%',
     source: 'curated',
   },
-]
+  home: {
+    id: 'section-home',
+    kicker: 'Ghar Special',
+    title: 'Smart Picks For Every Indian Home',
+    highlight: 'Kitchen, bedding & appliances from ₹199',
+    subtitle: 'Compare prices across Amazon, Flipkart & Croma',
+    cta: 'Shop Home & Kitchen',
+    href: '/search?cat=Home%20%26%20Kitchen',
+    theme: 'emerald',
+    offer: '₹199+',
+    source: 'curated',
+  },
+}
 
 export const HOW_IT_WORKS = [
   {
