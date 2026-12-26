@@ -35,12 +35,12 @@ export const HERO_BANNERS: HeroBanner[] = [
 ]
 
 export const CATEGORY_TILES: { id: string; label: string; image: string; href: string }[] = [
-  { id: 'electronics', label: 'Electronics', image: '/categories/electronics.png', href: '/search?cat=Electronics' },
-  { id: 'all', label: 'All', image: '/categories/all.png', href: '/search' },
-  { id: 'fashion', label: 'Fashion', image: '/categories/fashion.png', href: '/search?cat=Fashion' },
-  { id: 'beauty', label: 'Beauty', image: '/categories/beauty.png', href: '/search?cat=Beauty' },
-  { id: 'mobiles', label: 'Mobiles', image: '/categories/mobiles.png', href: '/search?cat=Mobiles' },
-  { id: 'home', label: 'Home', image: '/categories/home.png', href: '/search?cat=Home%20%26%20Kitchen' },
+  { id: 'electronics', label: 'Electronics', image: '/categories/electronics.png?v=2', href: '/search?cat=Electronics' },
+  { id: 'all', label: 'All', image: '/categories/all.png?v=2', href: '/search' },
+  { id: 'fashion', label: 'Fashion', image: '/categories/fashion.png?v=2', href: '/search?cat=Fashion' },
+  { id: 'beauty', label: 'Beauty', image: '/categories/beauty.png?v=2', href: '/search?cat=Beauty' },
+  { id: 'mobiles', label: 'Mobiles', image: '/categories/mobiles.png?v=2', href: '/search?cat=Mobiles' },
+  { id: 'home', label: 'Home', image: '/categories/home.png?v=2', href: '/search?cat=Home%20%26%20Kitchen' },
 ]
 
 /** Wide promo banner shown above each Home section; overridable from Supabase `banners`. */

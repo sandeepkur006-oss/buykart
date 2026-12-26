@@ -13,16 +13,16 @@ export function CategoryScroller() {
           <li key={tile.id} className="shrink-0 snap-start">
             <Link
               href={tile.href}
-              className="group flex w-[80px] flex-col items-center gap-1.5 text-center"
+              className="group flex w-[104px] flex-col items-center gap-1.5 text-center"
             >
-              <span className="relative block overflow-hidden rounded-[1.35rem] border border-line/70 bg-surface shadow-sm shadow-ink/5 transition duration-200 group-hover:-translate-y-0.5 group-hover:shadow-md group-hover:shadow-ink/10 group-active:scale-95">
+              <span className="relative block overflow-hidden rounded-[1.5rem] border border-line/70 bg-surface shadow-sm shadow-ink/5 transition duration-200 group-hover:-translate-y-0.5 group-hover:shadow-md group-hover:shadow-ink/10 group-active:scale-95">
                 <SmartImage
                   src={tile.image}
                   alt=""
-                  className="aspect-square w-[80px] object-cover"
+                  className="aspect-square w-[104px] object-cover"
                 />
               </span>
-              <span className="truncate text-[11px] font-bold leading-none text-foreground">{tile.label}</span>
+              <span className="truncate text-xs font-bold leading-none text-foreground">{tile.label}</span>
             </Link>
           </li>
         ))}

@@ -61,9 +61,9 @@ export default async function HomePage() {
           href="/deals"
           actionLabel="All deals"
         />
-        <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto px-4 pb-1">
+        <div className="grid grid-cols-2 gap-3 px-4">
           {hotDealsList.map((product) => (
-            <ProductCard key={product.id} product={product} className="w-[168px] shrink-0 snap-start" />
+            <ProductCard key={product.id} product={product} />
           ))}
         </div>
       </section>
@@ -90,9 +90,9 @@ export default async function HomePage() {
               />
             )}
             <SectionHeading title={section.title} subtitle={section.subtitle} href={section.href} />
-            <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto px-4 pb-1">
+            <div className="grid grid-cols-2 gap-3 px-4">
               {items.map((product) => (
-                <ProductCard key={product.id} product={product} className="w-[168px] shrink-0 snap-start" />
+                <ProductCard key={product.id} product={product} />
               ))}
             </div>
           </section>

@@ -12,8 +12,8 @@ export default function Loading() {
         </div>
         <div className="no-scrollbar flex gap-3 overflow-hidden px-4">
           {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="flex w-[80px] shrink-0 flex-col items-center gap-1.5">
-              <Skeleton className="aspect-square w-[80px] rounded-[1.35rem]" />
+            <div key={index} className="flex w-[104px] shrink-0 flex-col items-center gap-1.5">
+              <Skeleton className="aspect-square w-[104px] rounded-[1.5rem]" />
               <Skeleton className="h-2.5 w-12 rounded-full" />
             </div>
           ))}
@@ -47,9 +47,9 @@ export default function Loading() {
           <Skeleton className="h-6 w-36 rounded-full" />
           <Skeleton className="h-3 w-56 rounded-full" />
         </div>
-        <div className="no-scrollbar flex gap-3 overflow-hidden px-4">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <ProductCardSkeleton key={index} className="w-[168px] shrink-0" />
+        <div className="grid grid-cols-2 gap-3 px-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <ProductCardSkeleton key={index} />
           ))}
         </div>
       </div>
