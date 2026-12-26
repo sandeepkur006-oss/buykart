@@ -1,13 +1,15 @@
 'use client'
 
-import { useId, useState } from 'react'
-import Link from 'next/link'
+import { useCallback, useId, useState } from 'react'
 import { CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react'
 import { getSupabaseBrowserClient } from '@/lib/supabase/client'
+import { LegalSheet } from '@/components/legal/legal-sheet'
 import { useToast } from '@/components/providers/toast-provider'
 import { cn } from '@/lib/utils'
 
 type Mode = 'login' | 'signup'
+
+const AGREEMENT_ERROR = 'Please agree to the Privacy Policy and Terms & Conditions to continue.'
 
 function friendlyAuthError(message: string) {
   const value = message.toLowerCase()
@@ -42,6 +44,8 @@ export function AuthForm({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [legalSlug, setLegalSlug] = useState<string | null>(null)
+  const closeLegal = useCallback(() => setLegalSlug(null), [])
 
   const switchMode = (next: Mode) => {
     setMode(next)
@@ -54,6 +58,11 @@ export function AuthForm({
     setError('')
     setNotice('')
 
+    if (!agreed) {
+      setError(AGREEMENT_ERROR)
+      return
+    }
+
     const cleanEmail = email.trim().toLowerCase()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
       setError('Please enter a valid email address.')
@@ -61,10 +70,6 @@ export function AuthForm({
     }
     if (password.length < 6) {
       setError('Password must be at least 6 characters long.')
-      return
-    }
-    if (mode === 'signup' && !agreed) {
-      setError('Please accept the Privacy Policy & Affiliate Disclosure to continue.')
       return
     }
 
@@ -187,37 +192,49 @@ export function AuthForm({
         </div>
       </div>
 
-      {mode === 'signup' && (
-        <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl bg-surface px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={agreed}
-            onChange={(event) => setAgreed(event.target.checked)}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
-          />
-          <span>
-            I agree to Buykart&apos;s{' '}
-            <Link
-              href="/legal/privacy"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-bold text-brand-deep underline underline-offset-2"
-            >
-              Privacy Policy
-            </Link>{' '}
-            &amp;{' '}
-            <Link
-              href="/legal/affiliate"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-bold text-brand-deep underline underline-offset-2"
-            >
-              Affiliate Disclosure
-            </Link>
-            .
-          </span>
-        </label>
-      )}
+      <label
+        htmlFor={`${id}-agree`}
+        className="flex cursor-pointer items-start gap-2.5 rounded-2xl bg-surface px-3.5 py-3 text-xs leading-relaxed text-muted-foreground"
+      >
+        <input
+          id={`${id}-agree`}
+          type="checkbox"
+          required
+          checked={agreed}
+          aria-describedby={error === AGREEMENT_ERROR ? `${id}-agreement-error` : undefined}
+          onChange={(event) => {
+            setAgreed(event.target.checked)
+            if (event.target.checked) setError((current) => (current === AGREEMENT_ERROR ? '' : current))
+          }}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+        />
+        <span>
+          I agree to Buykart&apos;s{' '}
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              setLegalSlug('privacy')
+            }}
+            className="inline font-bold text-brand-deep underline decoration-2 underline-offset-2 transition hover:text-brand-night"
+          >
+            Privacy Policy
+          </button>{' '}
+          and{' '}
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              setLegalSlug('terms')
+            }}
+            className="inline font-bold text-brand-deep underline decoration-2 underline-offset-2 transition hover:text-brand-night"
+          >
+            Terms &amp; Conditions
+          </button>
+        </span>
+      </label>
 
       {notice && (
         <p role="status" className="flex items-start gap-2 rounded-2xl bg-brand-soft px-3.5 py-3 text-xs font-semibold leading-relaxed text-brand-deep">
@@ -227,7 +244,11 @@ export function AuthForm({
       )}
 
       {error && (
-        <p role="alert" className="rounded-2xl bg-rose-soft px-3.5 py-3 text-xs font-semibold leading-relaxed text-rose">
+        <p
+          id={`${id}-agreement-error`}
+          role="alert"
+          className="rounded-2xl bg-rose-soft px-3.5 py-3 text-xs font-semibold leading-relaxed text-rose"
+        >
           {error}
         </p>
       )}
@@ -235,10 +256,21 @@ export function AuthForm({
       <button
         type="submit"
         disabled={loading}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-sm font-bold text-card shadow-lg shadow-brand/25 transition hover:bg-brand-deep active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
+        aria-disabled={loading || !agreed}
+        onClick={(event) => {
+          if (agreed) return
+          event.preventDefault()
+          setError(AGREEMENT_ERROR)
+        }}
+        className={cn(
+          'flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-sm font-bold text-card shadow-lg shadow-brand/25 transition',
+          loading || !agreed
+            ? 'cursor-not-allowed opacity-50 shadow-none'
+            : 'hover:bg-brand-deep active:scale-[0.99]',
+        )}
       >
         {loading && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
-        {loading ? (mode === 'login' ? 'Logging in…' : 'Creating account…') : mode === 'login' ? 'Log In' : 'Create My Account'}
+        {loading ? (mode === 'login' ? 'Logging in…' : 'Creating account…') : mode === 'login' ? 'Log In' : 'Sign Up'}
       </button>
 
       <p className="pt-1 text-center text-xs font-medium text-muted-foreground">
@@ -251,6 +283,8 @@ export function AuthForm({
           {mode === 'login' ? 'Create an account' : 'Log in instead'}
         </button>
       </p>
+
+      <LegalSheet slug={legalSlug} onClose={closeLegal} />
     </form>
   )
 }

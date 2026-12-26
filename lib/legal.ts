@@ -43,7 +43,7 @@ export const LEGAL_DOCUMENTS: Record<string, LegalDocument> = {
   },
   terms: {
     slug: 'terms',
-    title: 'Terms of Use',
+    title: 'Terms & Conditions',
     updated: 'December 2026',
     intro: 'By using Buykart you agree to these simple rules of the road.',
     sections: [

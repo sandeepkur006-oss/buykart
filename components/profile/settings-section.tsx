@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 
 const LEGAL_LINKS = [
   { href: '/legal/privacy', label: 'Privacy Policy', icon: ShieldCheck },
-  { href: '/legal/terms', label: 'Terms of Use', icon: FileText },
+  { href: '/legal/terms', label: 'Terms & Conditions', icon: FileText },
   { href: '/legal/affiliate', label: 'Affiliate Disclosure', icon: FileText },
 ]
 
