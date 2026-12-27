@@ -22,9 +22,9 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [
-      { name: 'Hot Deals', short_name: 'Deals', url: '/deals', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
-      { name: 'Search & Compare', short_name: 'Search', url: '/search', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
-      { name: 'Price Alerts', short_name: 'Alerts', url: '/alerts', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+      { name: 'Hot Deals', short_name: 'Deals', url: '/deals?src=shortcut', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+      { name: 'Search & Compare', short_name: 'Search', url: '/search?src=shortcut', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+      { name: 'Price Alerts', short_name: 'Alerts', url: '/alerts?src=shortcut', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
     ],
   }
 }
