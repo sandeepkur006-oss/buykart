@@ -21,6 +21,7 @@ import useSWR from 'swr'
 import { useAuth } from '@/components/providers/auth-provider'
 import { useToast } from '@/components/providers/toast-provider'
 import { getSupabaseBrowserClient } from '@/lib/supabase/client'
+import { TABLES } from '@/lib/supabase/config'
 import { formatINR } from '@/lib/format'
 import {
   EMAIL_PATTERN,
@@ -104,15 +105,19 @@ const inputClass =
 const labelClass = 'mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground'
 
 async function fetchLiveMinWithdrawal() {
-  const { data, error } = await getSupabaseBrowserClient()
-    .from('cashback_settings')
-    .select('min_withdrawal_amount')
-    .order('id', { ascending: true })
-    .limit(1)
-    .maybeSingle()
-  if (error || !data) return null
-  const value = Number((data as { min_withdrawal_amount?: unknown }).min_withdrawal_amount)
-  return Number.isFinite(value) && value > 0 ? value : null
+  const supabase = getSupabaseBrowserClient()
+  const readFrom = async (table: string) => {
+    const { data, error } = await supabase
+      .from(table)
+      .select('min_withdrawal_amount')
+      .order('id', { ascending: true })
+      .limit(1)
+      .maybeSingle()
+    if (error || !data) return null
+    const value = Number((data as { min_withdrawal_amount?: unknown }).min_withdrawal_amount)
+    return Number.isFinite(value) && value > 0 ? value : null
+  }
+  return (await readFrom(TABLES.cashbackSettings)) ?? (await readFrom(TABLES.settings))
 }
 
 function validateAmount(raw: string, available: number, minWithdrawal: number) {

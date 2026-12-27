@@ -84,34 +84,49 @@ const fetchAppSettings = unstable_cache(
 
 export const getAppSettings = cache(fetchAppSettings)
 
-/** Live cashback configuration from Supabase `cashback_settings` (40% rule + minimums). */
+function toCashbackSettings(row: Record<string, unknown>): CashbackSettings {
+  return {
+    userCashbackPercentage: asPositiveNumber(
+      row.user_cashback_percentage,
+      DEFAULT_CASHBACK_SETTINGS.userCashbackPercentage,
+    ),
+    minOrderForCashback: asPositiveNumber(
+      row.min_order_for_cashback,
+      DEFAULT_CASHBACK_SETTINGS.minOrderForCashback,
+    ),
+    minWithdrawalAmount: asPositiveNumber(
+      row.min_withdrawal_amount,
+      DEFAULT_CASHBACK_SETTINGS.minWithdrawalAmount,
+    ),
+  }
+}
+
+/**
+ * Live cashback configuration (40% rule + minimums). The dedicated
+ * `cashback_settings` table wins when present; projects that keep the same
+ * fields on `app_settings` are read from there instead.
+ */
 const fetchCashbackSettings = unstable_cache(
   async (): Promise<CashbackSettings> => {
     try {
       const supabase = getSupabaseServerClient()
+      const columns = 'user_cashback_percentage, min_order_for_cashback, min_withdrawal_amount'
+
       const { data, error } = await supabase
         .from(TABLES.cashbackSettings)
-        .select('user_cashback_percentage, min_order_for_cashback, min_withdrawal_amount')
+        .select(columns)
         .order('id', { ascending: true })
         .limit(1)
+      if (!error && data && data.length > 0) return toCashbackSettings(data[0] as Record<string, unknown>)
 
-      if (error || !data || data.length === 0) return DEFAULT_CASHBACK_SETTINGS
+      const { data: settingsRows, error: settingsError } = await supabase
+        .from(TABLES.settings)
+        .select(columns)
+        .order('id', { ascending: true })
+        .limit(1)
+      if (settingsError || !settingsRows || settingsRows.length === 0) return DEFAULT_CASHBACK_SETTINGS
 
-      const row = data[0] as Record<string, unknown>
-      return {
-        userCashbackPercentage: asPositiveNumber(
-          row.user_cashback_percentage,
-          DEFAULT_CASHBACK_SETTINGS.userCashbackPercentage,
-        ),
-        minOrderForCashback: asPositiveNumber(
-          row.min_order_for_cashback,
-          DEFAULT_CASHBACK_SETTINGS.minOrderForCashback,
-        ),
-        minWithdrawalAmount: asPositiveNumber(
-          row.min_withdrawal_amount,
-          DEFAULT_CASHBACK_SETTINGS.minWithdrawalAmount,
-        ),
-      }
+      return toCashbackSettings(settingsRows[0] as Record<string, unknown>)
     } catch {
       return DEFAULT_CASHBACK_SETTINGS
     }

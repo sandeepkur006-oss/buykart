@@ -90,6 +90,7 @@ export interface StorePriceRow {
   product_id?: unknown
   store_name?: unknown
   price?: unknown
+  current_price?: unknown
   mrp?: unknown
   cashback_amount?: unknown
   cashback_rate?: unknown
@@ -240,7 +241,8 @@ export function buildProductFromSupabaseRow(
   const title = typeof row.title === 'string' ? row.title.trim() : ''
   if (!title || title === '.' || /^untitled/i.test(title)) return null
 
-  const price = num(row.price)
+  // Buykart's products table stores the selling price as `current_price`.
+  const price = num(row.price ?? row.current_price)
   if (!Number.isFinite(price) || price <= 0) return null
 
   const mrpRaw = num(row.mrp)
@@ -280,7 +282,7 @@ export function buildProductFromSupabaseRow(
 
   for (const priceRow of priceRows) {
     if (priceRow.in_stock === false) continue
-    const storePrice = num(priceRow.price)
+    const storePrice = num(priceRow.price ?? priceRow.current_price)
     if (!Number.isFinite(storePrice) || storePrice <= 0) continue
     const rowUrl = validHttpUrl(priceRow.affiliate_url)
     const store =
