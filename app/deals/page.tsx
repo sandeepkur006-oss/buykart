@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { BellPlus } from 'lucide-react'
-import { getAppSettings, getBanners, getProducts } from '@/lib/data'
+import { getBanners, getCashbackSettings, getProducts } from '@/lib/data'
 import { DealBanner } from '@/components/deals/deal-banner'
 import { HowCashbackWorks } from '@/components/deals/how-cashback-works'
 import { MegaHero } from '@/components/home/mega-hero'
+import { SectionEmpty } from '@/components/home/section-empty'
 import { ProductCard } from '@/components/product-card'
 import { SearchForm } from '@/components/search-form'
 
@@ -17,7 +18,11 @@ export const metadata: Metadata = {
 }
 
 export default async function DealsPage() {
-  const [products, banners, settings] = await Promise.all([getProducts(), getBanners(), getAppSettings()])
+  const [products, banners, cashbackSettings] = await Promise.all([
+    getProducts(),
+    getBanners(),
+    getCashbackSettings(),
+  ])
 
   const curated = [...products].sort((a, b) => b.dealScore - a.dealScore).slice(0, 8)
   const lootDrops = [...products].sort((a, b) => b.discountPercent - a.discountPercent).slice(0, 8)
@@ -71,7 +76,10 @@ export default async function DealsPage() {
           <SearchForm placeholder="Search any product to compare prices" />
         </div>
         <MegaHero banner={banners.hero[0]} />
-        <HowCashbackWorks percentage={settings.userCashbackPercentage} minOrder={settings.minOrderForCashback} />
+        <HowCashbackWorks
+          percentage={cashbackSettings.userCashbackPercentage}
+          minOrder={cashbackSettings.minOrderForCashback}
+        />
       </div>
 
       {groups.map((group) => (
@@ -86,11 +94,15 @@ export default async function DealsPage() {
             href={group.href}
             badge={group.badge}
           />
-          <div className="grid grid-cols-2 gap-3 px-4">
-            {group.products.map((product) => (
-              <ProductCard key={`${group.id}-${product.id}`} product={product} />
-            ))}
-          </div>
+          {group.products.length > 0 ? (
+            <div className="grid grid-cols-2 gap-3 px-4">
+              {group.products.map((product) => (
+                <ProductCard key={`${group.id}-${product.id}`} product={product} />
+              ))}
+            </div>
+          ) : (
+            <SectionEmpty hint="New deals are being verified for this collection — check back shortly." />
+          )}
         </section>
       ))}
 

@@ -5,8 +5,11 @@ import { ArrowUpRight, Sparkles } from 'lucide-react'
 import { StoreLogo } from '@/components/store-logo'
 import { STORES, VAULT_APP_IDS } from '@/lib/stores'
 
-function badgeLabel(badge: string) {
-  return badge.includes('%') ? `${badge} CB` : badge
+/** Store tiles always advertise plain "Extra Cashback" — never a misleading 40% badge. */
+const VAULT_BADGE = 'Extra Cashback'
+
+function badgeLabel() {
+  return VAULT_BADGE
 }
 
 export function CashbackVault() {
@@ -28,7 +31,7 @@ export function CashbackVault() {
               {'Shop & Earn Extra Cashback'}
             </h2>
             <p className="mt-1 text-pretty text-xs font-medium leading-relaxed text-muted-foreground">
-              {'Tap Any Store • Instant Cashback Tracking'}
+              {'Tap Any Store • Real Cashback Tracking'}
             </p>
             <span className="relative mt-2 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-brand/40 bg-card/90 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.12em] text-brand-deep shadow-md shadow-brand/30 backdrop-blur">
               <span aria-hidden="true" className="relative flex h-1.5 w-1.5">
@@ -46,7 +49,7 @@ export function CashbackVault() {
                   href={app.home}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`Open ${app.name} app — ${badgeLabel(app.vaultBadge)}`}
+                  aria-label={`Open ${app.name} app — ${badgeLabel()}`}
                   whileHover={{ y: -4, scale: 1.05 }}
                   whileTap={{ scale: 0.94 }}
                   transition={{ type: 'spring', stiffness: 420, damping: 18 }}
@@ -64,8 +67,8 @@ export function CashbackVault() {
                   <span className="w-full truncate text-[11px] font-bold leading-none text-foreground">
                     {app.name}
                   </span>
-                  <span className="rounded-full bg-brand px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-card">
-                    {badgeLabel(app.vaultBadge)}
+                  <span className="whitespace-nowrap rounded-full bg-brand px-1 py-0.5 text-[8px] font-extrabold leading-none tracking-tight text-card">
+                    {badgeLabel()}
                   </span>
                 </motion.a>
               </li>

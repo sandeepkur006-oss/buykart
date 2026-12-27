@@ -1,4 +1,4 @@
-import type { Audience, AppSettings, Category, HeroBanner, PromoBanner, SocialLink } from './types'
+import type { Audience, AppSettings, CashbackSettings, Category, HeroBanner, PromoBanner, SocialLink } from './types'
 import { STORES, type StoreId } from './stores'
 
 export const HERO_BANNERS: HeroBanner[] = [
@@ -133,7 +133,7 @@ export const HOW_IT_WORKS = [
   {
     step: '03',
     title: 'Get cashback in wallet',
-    description: 'Once your order is delivered, your cashback share lands in your Buykart wallet.',
+    description: 'Once the store confirms your order, your share of Buykart’s commission lands in your wallet as real cashback.',
   },
 ]
 
@@ -250,17 +250,23 @@ export const DEFAULT_SOCIALS: SocialLink[] = [
 
 export const DEFAULT_SETTINGS: AppSettings = {
   appName: 'Buykart',
-  tagline: 'Shop Smarter, Save Bigger!',
+  tagline: 'Compare Smarter, Save Bigger!',
   minOrderForCashback: 1000,
   userCashbackPercentage: 40,
   minWithdrawalAmount: 250,
   socials: DEFAULT_SOCIALS,
 }
 
+export const DEFAULT_CASHBACK_SETTINGS: CashbackSettings = {
+  userCashbackPercentage: 40,
+  minOrderForCashback: 1000,
+  minWithdrawalAmount: 250,
+}
+
 export const FAQS = [
   {
     q: 'How does Buykart cashback work?',
-    a: 'Pick a product, compare prices across every shopping app and tap Buy Now on the store you like. Buykart shares a part of the commission we earn with you as cashback — credited after your order is delivered.',
+    a: "Pick a product, compare prices across every shopping app and tap Buy Now on the store you like. Earn 40% of Buykart's affiliate commission as real cashback on eligible orders of ₹1,000+. Example: On a ₹5,000 order where Buykart earns ₹250 store commission, you get 40% (₹100) real cashback in your wallet once the store confirms your order.",
   },
   {
     q: 'Is Buykart free to use?',

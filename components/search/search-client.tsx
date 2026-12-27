@@ -586,11 +586,17 @@ export function SearchClient({
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-surface text-muted-foreground">
               <SearchX aria-hidden="true" className="h-6 w-6" />
             </div>
-            <h2 className="mt-3 text-base font-extrabold text-foreground">No exact matches found</h2>
+            <h2 className="mt-3 text-base font-extrabold text-foreground">
+              {!debouncedQuery && filterCount === 0 && products.length === 0
+                ? 'New deals coming soon'
+                : 'No exact matches found'}
+            </h2>
             <p className="mx-auto mt-1 max-w-[290px] text-pretty text-[13px] leading-relaxed text-muted-foreground">
               {debouncedQuery
                 ? `We couldn’t find “${debouncedQuery}” in Buykart’s catalog right now. Search it directly on your favourite app below, or clear a filter.`
-                : 'No products match these filters. Try widening your price range or clearing a filter.'}
+                : !debouncedQuery && filterCount === 0 && products.length === 0
+                  ? 'Fresh verified deals are on their way — check back shortly, or search directly on your favourite app below.'
+                  : 'No products match these filters. Try widening your price range or clearing a filter.'}
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               {filterCount > 0 && (

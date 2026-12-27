@@ -56,8 +56,9 @@ export const LEGAL_DOCUMENTS: Record<string, LegalDocument> = {
       {
         heading: 'Cashback',
         paragraphs: [
-          'Cashback is a share of the commission Buykart earns when you shop through our links. It is credited after the store confirms a delivered, non-cancelled order.',
-          'Returned, cancelled or exchanged orders do not earn cashback. Withdrawals are available once your confirmed cashback meets the minimum amount shown in your wallet.',
+          "Earn 40% of Buykart's affiliate commission as real cashback on eligible orders of ₹1,000+. Example: On a ₹5,000 order where Buykart earns ₹250 store commission, you get 40% (₹100) real cashback in your wallet.",
+          'Cashback is credited as real money after the store confirms a delivered, non-cancelled order. Returned, cancelled or exchanged orders do not earn cashback.',
+          'Withdrawals are available once your confirmed cashback meets the minimum amount shown in your wallet.',
         ],
       },
       {
@@ -79,6 +80,7 @@ export const LEGAL_DOCUMENTS: Record<string, LegalDocument> = {
         heading: 'How we earn',
         paragraphs: [
           'When you tap Buy Now on Buykart and complete a purchase, the store may pay Buykart a commission for referring you. A share of that commission is returned to you as cashback.',
+          "Earn 40% of Buykart's affiliate commission as real cashback on eligible orders of ₹1,000+. Example: On a ₹5,000 order where Buykart earns ₹250 store commission, you get 40% (₹100) real cashback in your wallet.",
           'This never changes the price you pay on the store — the commission comes out of the store’s own marketing budget.',
         ],
       },

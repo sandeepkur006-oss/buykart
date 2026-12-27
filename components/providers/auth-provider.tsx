@@ -5,7 +5,7 @@ import type { User } from '@supabase/supabase-js'
 import { getSupabaseBrowserClient } from '@/lib/supabase/client'
 import { confirmEligibleClickouts, makeOrderRef, normalizeClickout, roundMoney } from '@/lib/cashback'
 import { formatINR } from '@/lib/format'
-import type { Clickout, PriceAlert, UserMeta, WithdrawalRequest } from '@/lib/types'
+import type { Clickout, PriceAlert, UserMeta, WithdrawalInput, WithdrawalRequest } from '@/lib/types'
 import type { StoreId } from '@/lib/stores'
 import { useToast } from './toast-provider'
 
@@ -101,7 +101,7 @@ interface AuthContextValue {
     price: number
     cashback: number
   }) => Promise<'tracked' | 'duplicate' | 'auth' | 'error'>
-  saveWithdrawal: (amount: number, upiId: string) => Promise<boolean>
+  saveWithdrawal: (input: WithdrawalInput) => Promise<boolean>
   setNotifications: (enabled: boolean) => Promise<void>
 }
 
@@ -317,28 +317,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   )
 
   const saveWithdrawal = useCallback<AuthContextValue['saveWithdrawal']>(
-    async (amount, upiId) => {
+    async (input) => {
       if (!user) return false
+      const amount = roundMoney(input.amount)
       if (!Number.isFinite(amount) || amount <= 0) return false
-      const cleanUpi = upiId.trim()
-      if (!cleanUpi) return false
-      return persistMeta((current) => {
-        if (amount > current.walletAvailable) return null
-        const request: WithdrawalRequest = {
-          id: `${Date.now()}`,
-          amount: roundMoney(amount),
-          upiId: cleanUpi,
-          at: new Date().toISOString(),
-          status: 'requested',
+      const supabase = getSupabaseBrowserClient()
+      try {
+        // Server-side RPC validates the live minimum from cashback_settings and
+        // the available balance, saves the row and deducts the wallet atomically.
+        const { error } = await supabase.rpc('request_withdrawal', {
+          p_amount: amount,
+          p_method: input.method,
+          p_payout_details: input.payoutDetails,
+        })
+        if (error) {
+          const message = error.message || ''
+          if (message.includes('BELOW_MINIMUM')) {
+            toast('This amount is below the current minimum withdrawal.', 'error')
+          } else if (message.includes('INSUFFICIENT_BALANCE')) {
+            toast('This amount exceeds your available cashback balance.', 'error')
+          } else if (message.includes('AUTH_REQUIRED')) {
+            toast('Please log in again to withdraw.', 'error')
+          } else {
+            toast('Could not save your withdrawal request. Please try again.', 'error')
+          }
+          return false
         }
-        return {
-          ...current,
-          walletAvailable: roundMoney(Math.max(0, current.walletAvailable - amount)),
-          withdrawals: [request, ...current.withdrawals],
+        // The RPC deducted walletAvailable in user metadata — refresh the local copy.
+        const { data: refreshed } = await supabase.auth.getUser()
+        if (refreshed.user) {
+          userRef.current = refreshed.user
+          setUser(refreshed.user)
         }
-      })
+        return true
+      } catch {
+        toast('Could not reach Buykart. Check your connection and retry.', 'error')
+        return false
+      }
     },
-    [user, persistMeta],
+    [user, toast],
   )
 
   const setNotifications = useCallback<AuthContextValue['setNotifications']>(

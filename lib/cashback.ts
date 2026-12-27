@@ -1,5 +1,18 @@
 import { STORES } from './stores'
+import { formatINR } from './format'
 import type { Clickout, ClickoutStatus } from './types'
+
+/** Plain-language rule shown wherever the cashback split is explained. */
+export function cashbackRuleText(percentage: number, minOrder: number) {
+  return `Earn ${percentage}% of Buykart's affiliate commission as real cashback on eligible orders of ${formatINR(minOrder)}+.`
+}
+
+/** Worked example: ₹5,000 order → Buykart earns ₹250 commission → user gets their percentage share. */
+export function cashbackExampleText(percentage: number) {
+  const commission = 250
+  const share = Math.round((commission * percentage) / 100)
+  return `Example: On a ₹5,000 order where Buykart earns ₹250 store commission, you get ${percentage}% (${formatINR(share)}) real cashback in your wallet.`
+}
 
 /** Days after tapping Buy Now before tracked cashback becomes withdrawable. */
 export const CASHBACK_CONFIRM_DAYS = 10

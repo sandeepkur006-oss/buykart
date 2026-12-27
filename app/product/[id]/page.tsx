@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ProductDetail } from '@/components/product/product-detail'
-import { getProduct, getProducts } from '@/lib/data'
+import { getCashbackSettings, getProduct, getProducts } from '@/lib/data'
 import { formatINR } from '@/lib/format'
 
 export const revalidate = 300
@@ -12,9 +12,14 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!product) return { title: 'Product Not Found' }
 
   const title = `${product.title} — ${formatINR(product.price)}`
-  const description = `${product.description} Compare prices across ${product.offers.length} apps and earn ${formatINR(
-    product.cashback,
-  )} extra cashback on Buykart.`.slice(0, 158)
+  const cashbackCopy =
+    product.cashback > 0
+      ? `earn ${formatINR(product.cashback)} extra cashback`
+      : 'earn extra cashback'
+  const description = `${product.description} Compare prices across ${product.offers.length} apps and ${cashbackCopy} on Buykart.`.slice(
+    0,
+    158,
+  )
 
   return {
     title,
@@ -29,7 +34,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const product = await getProduct(id)
   if (!product) notFound()
 
-  const all = await getProducts()
+  const [all, cashbackSettings] = await Promise.all([getProducts(), getCashbackSettings()])
   const sameCategory = all
     .filter((item) => item.id !== product.id && item.category === product.category)
     .sort((a, b) => b.dealScore - a.dealScore)
@@ -44,5 +49,5 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
 
   const related = [...sameCategory, ...audienceMatches].slice(0, 6)
 
-  return <ProductDetail product={product} related={related} />
+  return <ProductDetail product={product} related={related} cashbackSettings={cashbackSettings} />
 }

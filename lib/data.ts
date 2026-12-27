@@ -2,9 +2,15 @@ import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
 import { getSupabaseServerClient } from './supabase/server'
 import { TABLES } from './supabase/config'
-import { CATALOG, buildProductFromSupabaseRow } from './catalog'
-import { DEFAULT_SETTINGS, DEFAULT_SOCIALS, HERO_BANNERS, SECTION_PROMOS } from './content'
-import type { AppSettings, HeroBanner, Product, PromoBanner } from './types'
+import { buildProductFromSupabaseRow, type StorePriceRow } from './catalog'
+import {
+  DEFAULT_CASHBACK_SETTINGS,
+  DEFAULT_SETTINGS,
+  DEFAULT_SOCIALS,
+  HERO_BANNERS,
+  SECTION_PROMOS,
+} from './content'
+import type { AppSettings, CashbackSettings, HeroBanner, Product, PromoBanner } from './types'
 
 function asString(value: unknown, fallback = '') {
   return typeof value === 'string' && value.trim() ? value.trim() : fallback
@@ -78,27 +84,80 @@ const fetchAppSettings = unstable_cache(
 
 export const getAppSettings = cache(fetchAppSettings)
 
-/** Products added from the Buykart admin panel (Supabase `products` table). */
+/** Live cashback configuration from Supabase `cashback_settings` (40% rule + minimums). */
+const fetchCashbackSettings = unstable_cache(
+  async (): Promise<CashbackSettings> => {
+    try {
+      const supabase = getSupabaseServerClient()
+      const { data, error } = await supabase
+        .from(TABLES.cashbackSettings)
+        .select('user_cashback_percentage, min_order_for_cashback, min_withdrawal_amount')
+        .order('id', { ascending: true })
+        .limit(1)
+
+      if (error || !data || data.length === 0) return DEFAULT_CASHBACK_SETTINGS
+
+      const row = data[0] as Record<string, unknown>
+      return {
+        userCashbackPercentage: asPositiveNumber(
+          row.user_cashback_percentage,
+          DEFAULT_CASHBACK_SETTINGS.userCashbackPercentage,
+        ),
+        minOrderForCashback: asPositiveNumber(
+          row.min_order_for_cashback,
+          DEFAULT_CASHBACK_SETTINGS.minOrderForCashback,
+        ),
+        minWithdrawalAmount: asPositiveNumber(
+          row.min_withdrawal_amount,
+          DEFAULT_CASHBACK_SETTINGS.minWithdrawalAmount,
+        ),
+      }
+    } catch {
+      return DEFAULT_CASHBACK_SETTINGS
+    }
+  },
+  ['buykart:cashback-settings'],
+  { revalidate: 300, tags: ['buykart:cashback'] },
+)
+
+export const getCashbackSettings = cache(fetchCashbackSettings)
+
+/**
+ * Products come strictly from the Supabase `products` table, with store
+ * comparison offers from `product_store_prices`. No demo or local catalog
+ * items are ever added — rows with an empty title or price <= 0 are dropped.
+ */
 const fetchSupabaseProducts = unstable_cache(
   async (): Promise<Product[]> => {
-  try {
-    const supabase = getSupabaseServerClient()
-    const { data, error } = await supabase
-      .from(TABLES.products)
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(60)
+    try {
+      const supabase = getSupabaseServerClient()
+      const [productsResult, pricesResult] = await Promise.all([
+        supabase.from(TABLES.products).select('*').order('created_at', { ascending: false }).limit(200),
+        supabase.from(TABLES.prices).select('*').limit(2000),
+      ])
 
-    if (error || !data) return []
-    const rows = data as Record<string, unknown>[]
-    return dedupeById(
-      rows
-        .map((row) => buildProductFromSupabaseRow(row))
-        .filter((product): product is Product => product !== null),
-    )
-  } catch {
-    return []
-  }
+      if (productsResult.error || !productsResult.data) return []
+      const rows = (productsResult.data as Record<string, unknown>[]).filter((row) => row.is_active !== false)
+
+      const pricesByProduct = new Map<string, StorePriceRow[]>()
+      if (!pricesResult.error && pricesResult.data) {
+        for (const priceRow of pricesResult.data as StorePriceRow[]) {
+          const productId = typeof priceRow.product_id === 'string' ? priceRow.product_id : ''
+          if (!productId) continue
+          const list = pricesByProduct.get(productId)
+          if (list) list.push(priceRow)
+          else pricesByProduct.set(productId, [priceRow])
+        }
+      }
+
+      return dedupeById(
+        rows
+          .map((row) => buildProductFromSupabaseRow(row, pricesByProduct.get(String(row.id)) ?? []))
+          .filter((product): product is Product => product !== null),
+      )
+    } catch {
+      return []
+    }
   },
   ['buykart:supabase-products'],
   { revalidate: 300, tags: ['buykart:products'] },
@@ -106,19 +165,8 @@ const fetchSupabaseProducts = unstable_cache(
 
 export const getSupabaseProducts = cache(fetchSupabaseProducts)
 
-/**
- * Product feed for the app: valid live Supabase rows come first, followed by the
- * curated Buykart catalog. The live `product_store_prices`, `price_alerts`, `wishlist`
- * and `vault_apps` tables are not readable with the publishable key yet (missing
- * grants / not created), so store-price comparisons use the catalog's verified offers
- * and alerts/wishlist persist on the signed-in user's Supabase Auth profile.
- */
-export const getProducts = cache(async (): Promise<Product[]> => {
-  const live = await getSupabaseProducts()
-  const titleSet = new Set(CATALOG.map((product) => product.title.toLowerCase()))
-  const uniqueLive = live.filter((product) => !titleSet.has(product.title.toLowerCase()))
-  return [...uniqueLive, ...CATALOG]
-})
+/** Product feed for the app: 100% live Supabase `products` rows. */
+export const getProducts = cache(async (): Promise<Product[]> => getSupabaseProducts())
 
 export const getProduct = cache(async (idOrSlug: string): Promise<Product | null> => {
   const decoded = decodeURIComponent(idOrSlug)

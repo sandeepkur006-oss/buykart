@@ -10,9 +10,9 @@ export function Footer({ socials }: { socials: SocialLink[] }) {
   return (
     <footer className="mt-10 px-6 pt-8 text-center">
       <p className="font-serif text-[34px] font-bold leading-[1.08] tracking-tight text-slate-soft">
-        Compare Smart,
+        Compare Smarter,
         <br />
-        Shop Smarter!
+        Save Bigger!
       </p>
 
       <div className="mt-5 flex items-center justify-center gap-2">

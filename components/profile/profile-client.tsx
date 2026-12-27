@@ -1,27 +1,25 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
-import { AnimatePresence, motion } from 'framer-motion'
-import {
-  ChevronDown,
-  Copy,
-  Gift,
-  Loader2,
-  LogOut,
-  Share2,
-  ShieldCheck,
-  Wallet,
-  X,
-} from 'lucide-react'
+import { useMemo, useState } from 'react'
+import useSWR from 'swr'
+import { ChevronDown, Copy, Gift, Loader2, LogOut, Share2, ShieldCheck, Wallet } from 'lucide-react'
 import { AuthForm } from '@/components/auth/auth-form'
 import { SettingsSection } from '@/components/profile/settings-section'
+import { WithdrawSheet } from '@/components/profile/withdraw-sheet'
 import { useAuth } from '@/components/providers/auth-provider'
 import { useToast } from '@/components/providers/toast-provider'
-import { CASHBACK_CONFIRM_DAYS, daysUntilConfirm } from '@/lib/cashback'
+import { CASHBACK_CONFIRM_DAYS, cashbackExampleText, cashbackRuleText, daysUntilConfirm } from '@/lib/cashback'
 import { formatDate, formatINR } from '@/lib/format'
+import { getSupabaseBrowserClient } from '@/lib/supabase/client'
 import { STORES } from '@/lib/stores'
-import type { AppSettings, Product } from '@/lib/types'
+import {
+  WITHDRAWAL_METHOD_LABELS,
+  WITHDRAWAL_STATUS_META,
+  describeWithdrawalPayout,
+  formatWalletAmount,
+  normalizeWithdrawalRow,
+} from '@/lib/withdrawals'
+import type { CashbackSettings, Product, WithdrawalRecord } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 function referralCodeFor(userId: string) {
@@ -51,215 +49,37 @@ async function copyText(text: string) {
   }
 }
 
-function WithdrawSheet({
-  open,
-  available,
-  minWithdrawal,
-  onClose,
-}: {
-  open: boolean
-  available: number
-  minWithdrawal: number
-  onClose: () => void
-}) {
-  const { saveWithdrawal } = useAuth()
-  const { toast } = useToast()
-  const [upiId, setUpiId] = useState('')
-  const [amount, setAmount] = useState('')
-  const [error, setError] = useState('')
-  const [saving, setSaving] = useState(false)
-  const eligible = available >= minWithdrawal && available > 0
-  const enteredAmount = Math.floor(Number(amount))
-
-  useEffect(() => {
-    if (!open) return
-    setAmount(String(Math.floor(available)))
-    setError('')
-  }, [open, available])
-
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setError('')
-    if (!eligible) {
-      setError(`You need at least ${formatINR(minWithdrawal)} in confirmed cashback to withdraw.`)
-      return
-    }
-    if (!Number.isFinite(enteredAmount) || enteredAmount <= 0) {
-      setError('Enter a valid amount to withdraw.')
-      return
-    }
-    if (enteredAmount < minWithdrawal) {
-      setError(`Minimum withdrawal is ${formatINR(minWithdrawal)}.`)
-      return
-    }
-    if (enteredAmount > available) {
-      setError(`You can withdraw up to ${formatINR(available)} right now.`)
-      return
-    }
-    const cleanUpi = upiId.trim()
-    if (!/^[\w.-]{2,}@[a-zA-Z]{2,}$/.test(cleanUpi)) {
-      setError('Enter a valid UPI ID, for example yourname@okhdfcbank.')
-      return
-    }
-    setSaving(true)
-    const saved = await saveWithdrawal(enteredAmount, cleanUpi)
-    setSaving(false)
-    if (saved) {
-      toast(`${formatINR(enteredAmount)} withdrawal requested`, 'success')
-      setUpiId('')
-      onClose()
-    } else {
-      setError('Could not save your request. Please try again.')
-    }
-  }
-
-  return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          key="withdraw-sheet"
-          className="fixed inset-0 z-[75] flex items-end justify-center"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: 0.2 } }}
-        >
-          <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-ink/60 backdrop-blur-sm" />
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="withdraw-title"
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%', transition: { duration: 0.24 } }}
-            transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-            className="relative z-10 w-full max-w-[480px] rounded-t-[2rem] bg-card px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl shadow-ink/30"
-          >
-            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line" />
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close withdrawal"
-              className="absolute right-4 top-5 flex h-9 w-9 items-center justify-center rounded-full bg-surface text-muted-foreground transition active:scale-95"
-            >
-              <X aria-hidden="true" className="h-4 w-4" />
-            </button>
-            <h2 id="withdraw-title" className="pr-10 text-lg font-extrabold tracking-tight text-foreground">
-              Withdraw to UPI
-            </h2>
-
-            <div className="mt-4 flex items-center justify-between rounded-2xl bg-brand-soft px-3.5 py-3">
-              <span className="text-xs font-bold text-brand-deep">Available cashback</span>
-              <span className="text-lg font-extrabold tracking-tight text-brand-deep">{formatINR(available)}</span>
-            </div>
-
-            {eligible ? (
-              <form onSubmit={handleSubmit} className="mt-4 space-y-3.5" noValidate>
-                <div>
-                  <label
-                    htmlFor="withdraw-amount"
-                    className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground"
-                  >
-                    Amount to withdraw (₹)
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="withdraw-amount"
-                      type="number"
-                      inputMode="numeric"
-                      min={minWithdrawal}
-                      max={available}
-                      value={amount}
-                      onChange={(event) => setAmount(event.target.value)}
-                      className="h-12 w-full rounded-2xl border border-line bg-surface pl-4 pr-16 text-base font-extrabold text-foreground outline-none transition focus:border-brand focus:bg-card focus:ring-4 focus:ring-brand/15"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setAmount(String(Math.floor(available)))}
-                      className="absolute right-2 top-1/2 h-8 -translate-y-1/2 rounded-xl bg-brand-soft px-2.5 text-[11px] font-extrabold text-brand-deep transition active:scale-95"
-                    >
-                      Max
-                    </button>
-                  </div>
-                  <p className="mt-1 text-[11px] font-medium text-muted-foreground">
-                    Minimum {formatINR(minWithdrawal)} · You can withdraw up to {formatINR(available)}.
-                  </p>
-                </div>
-                <div>
-                  <label
-                    htmlFor="withdraw-upi"
-                    className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground"
-                  >
-                    Your UPI ID
-                  </label>
-                  <input
-                    id="withdraw-upi"
-                    type="text"
-                    inputMode="email"
-                    autoCapitalize="none"
-                    autoComplete="off"
-                    placeholder="yourname@okhdfcbank"
-                    value={upiId}
-                    onChange={(event) => setUpiId(event.target.value)}
-                    className="h-12 w-full rounded-2xl border border-line bg-surface px-4 text-sm font-semibold text-foreground outline-none transition focus:border-brand focus:bg-card focus:ring-4 focus:ring-brand/15"
-                  />
-                </div>
-                {error && (
-                  <p role="alert" className="rounded-2xl bg-rose-soft px-3.5 py-2.5 text-xs font-semibold text-rose">
-                    {error}
-                  </p>
-                )}
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-sm font-bold text-card shadow-lg shadow-brand/25 transition disabled:opacity-70"
-                >
-                  {saving && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
-                  {saving
-                    ? 'Saving request…'
-                    : enteredAmount > 0
-                      ? `Withdraw ${formatINR(enteredAmount)}`
-                      : 'Withdraw'}
-                </button>
-                <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-                  Requests are processed within 2 working days to your UPI ID.
-                </p>
-              </form>
-            ) : (
-              <div className="mt-4 space-y-3">
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  You need at least <span className="font-extrabold text-foreground">{formatINR(minWithdrawal)}</span> in
-                  confirmed cashback before you can withdraw. Cashback confirms {CASHBACK_CONFIRM_DAYS} days after you
-                  tap Buy Now and moves into your available balance automatically.
-                </p>
-                <div className="h-2 overflow-hidden rounded-full bg-surface">
-                  <div
-                    className="h-full rounded-full bg-brand transition-all"
-                    style={{ width: `${Math.min(100, Math.round((available / minWithdrawal) * 100))}%` }}
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="h-12 w-full rounded-2xl bg-ink text-sm font-bold text-background transition active:scale-[0.99]"
-                >
-                  Got it
-                </button>
-              </div>
-            )}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  )
+async function fetchWithdrawals(): Promise<WithdrawalRecord[]> {
+  const { data, error } = await getSupabaseBrowserClient()
+    .from('withdrawals')
+    .select('id, amount, method, payout_details, status, created_at')
+    .order('created_at', { ascending: false })
+    .limit(25)
+  if (error || !data) throw new Error('Could not load withdrawal history')
+  return (data as Record<string, unknown>[])
+    .map(normalizeWithdrawalRow)
+    .filter((record): record is WithdrawalRecord => record !== null)
 }
 
-export function ProfileClient({ settings, products }: { settings: AppSettings; products: Product[] }) {
+export function ProfileClient({
+  cashbackSettings,
+  products,
+}: {
+  cashbackSettings: CashbackSettings
+  products: Product[]
+}) {
   const { user, meta, initializing, signOut } = useAuth()
   const { toast } = useToast()
   const [withdrawOpen, setWithdrawOpen] = useState(false)
   const [busyAction, setBusyAction] = useState<string | null>(null)
 
   const productMap = useMemo(() => new Map(products.map((product) => [product.id, product])), [products])
+
+  const { data: withdrawals = [], mutate: refreshWithdrawals } = useSWR<WithdrawalRecord[]>(
+    user ? ['buykart:withdrawals', user.id] : null,
+    fetchWithdrawals,
+    { revalidateOnFocus: true, dedupingInterval: 5000 },
+  )
 
   const pendingClickouts = meta.clickouts.filter((clickout) => clickout.status === 'pending')
   const pendingCashback = pendingClickouts.reduce(
@@ -272,7 +92,9 @@ export function ProfileClient({ settings, products }: { settings: AppSettings; p
     return soonest === null ? days : Math.min(soonest, days)
   }, null)
   const available = meta.walletAvailable
-  const minWithdrawal = settings.minWithdrawalAmount
+  const percentage = cashbackSettings.userCashbackPercentage
+  const minOrder = cashbackSettings.minOrderForCashback
+  const minWithdrawal = cashbackSettings.minWithdrawalAmount
   const referralCode = user ? referralCodeFor(user.id) : ''
 
   const handleCopyCode = async () => {
@@ -293,14 +115,6 @@ export function ProfileClient({ settings, products }: { settings: AppSettings; p
     }
     const ok = await copyText(link)
     toast(ok ? 'Referral link copied!' : 'Could not copy link', ok ? 'success' : 'error')
-  }
-
-  const handleWithdrawClick = () => {
-    if (available <= 0 || available < minWithdrawal) {
-      toast(`Withdrawals unlock once available cashback reaches ${formatINR(minWithdrawal)}.`)
-      return
-    }
-    setWithdrawOpen(true)
   }
 
   const handleSignOut = async () => {
@@ -424,46 +238,52 @@ export function ProfileClient({ settings, products }: { settings: AppSettings; p
             <h2 id="wallet-title" className="text-lg font-extrabold tracking-tight text-foreground">
               Cashback Wallet
             </h2>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              You earn {settings.userCashbackPercentage}% of every eligible order value back on orders above{' '}
-              {formatINR(settings.minOrderForCashback)}.
+            <p className="mt-0.5 text-xs font-semibold leading-relaxed text-muted-foreground">
+              {cashbackRuleText(percentage, minOrder)}
             </p>
           </div>
         </div>
 
-        <dl className="mt-4 grid grid-cols-2 gap-2.5">
-          <div className="rounded-2xl bg-brand-soft p-3">
-            <dt className="text-[10px] font-bold uppercase tracking-wider text-brand-deep">Available</dt>
-            <dd className="mt-1 text-2xl font-extrabold tracking-tight text-brand-deep">{formatINR(available)}</dd>
-            <p className="mt-0.5 text-[10px] font-semibold text-brand-deep/80">
-              {available > 0 ? 'Ready to withdraw' : 'No confirmed cashback yet'}
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="rounded-2xl bg-gradient-to-br from-brand to-brand-deep p-3.5 text-card shadow-lg shadow-brand/25">
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-card/85">Available to Withdraw</p>
+            <p className="mt-1.5 break-words text-[26px] font-extrabold leading-none tracking-tight">
+              {formatWalletAmount(available)}
+            </p>
+            <p className="mt-2 text-[10px] font-bold leading-snug text-card/85">
+              Confirmed real money — ready to withdraw right now.
             </p>
           </div>
-          <div className="rounded-2xl bg-amber-soft p-3">
-            <dt className="text-[10px] font-bold uppercase tracking-wider text-amber">Pending</dt>
-            <dd className="mt-1 text-2xl font-extrabold tracking-tight text-amber">{formatINR(pendingCashback)}</dd>
-            <p className="mt-0.5 text-[10px] font-semibold text-amber/80">
+          <div className="rounded-2xl border border-amber/30 bg-amber-soft p-3.5">
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-amber">Pending Confirmation</p>
+            <p className="mt-1.5 break-words text-[26px] font-extrabold leading-none tracking-tight text-amber">
+              {formatWalletAmount(pendingCashback)}
+            </p>
+            <p className="mt-2 text-[10px] font-bold leading-snug text-amber/85">
               {pendingCashback > 0
                 ? daysToNextConfirm !== null
-                  ? `Next confirms in ${daysToNextConfirm} day${daysToNextConfirm === 1 ? '' : 's'}`
-                  : 'Confirming…'
-                : 'Tap Buy Now to start tracking'}
+                  ? `Awaiting store return-period verification · next confirms in ${daysToNextConfirm} day${daysToNextConfirm === 1 ? '' : 's'}`
+                  : 'Awaiting store return-period verification…'
+                : 'Awaiting store return-period verification — nothing pending right now.'}
             </p>
           </div>
-        </dl>
+        </div>
+
+        <p className="mt-2.5 rounded-2xl bg-surface px-3.5 py-2.5 text-[11px] font-semibold leading-relaxed text-muted-foreground">
+          Pending cashback automatically moves to Available once the store confirms your order.
+        </p>
+
+        <p className="mt-2.5 rounded-2xl bg-brand-soft px-3.5 py-2.5 text-[11px] font-semibold leading-relaxed text-brand-deep">
+          {cashbackExampleText(percentage)}
+        </p>
 
         <button
           type="button"
-          onClick={handleWithdrawClick}
-          className={cn(
-            'mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-extrabold transition active:scale-[0.99]',
-            available >= minWithdrawal && available > 0
-              ? 'bg-ink text-background'
-              : 'bg-surface text-muted-foreground',
-          )}
+          onClick={() => setWithdrawOpen(true)}
+          className="mt-3.5 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand to-brand-deep text-sm font-extrabold text-card shadow-lg shadow-brand/30 transition hover:brightness-105 active:scale-[0.99]"
         >
-          <Wallet aria-hidden="true" className="h-4 w-4" />
-          Withdraw to UPI
+          <ShieldCheck aria-hidden="true" className="h-4 w-4" />
+          Withdraw Real Money
         </button>
         <p className="mt-2 text-center text-[11px] font-medium leading-relaxed text-muted-foreground">
           Minimum withdrawal {formatINR(minWithdrawal)} · Cashback confirms {CASHBACK_CONFIRM_DAYS} days after Buy Now.
@@ -523,24 +343,45 @@ export function ProfileClient({ settings, products }: { settings: AppSettings; p
           </details>
         )}
 
-        {meta.withdrawals.length > 0 && (
-          <div className="mt-3 space-y-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Withdrawal requests</p>
-            {meta.withdrawals.slice(0, 3).map((request) => (
-              <div key={request.id} className="flex items-center justify-between gap-2 rounded-2xl bg-surface px-3.5 py-2.5">
-                <div className="min-w-0">
-                  <p className="text-xs font-extrabold text-foreground">{formatINR(request.amount)}</p>
-                  <p className="truncate text-[10px] font-medium text-muted-foreground">
-                    {request.upiId} · {formatDate(request.at)}
-                  </p>
-                </div>
-                <span className="shrink-0 rounded-full bg-amber-soft px-2 py-0.5 text-[10px] font-extrabold capitalize text-amber">
-                  {request.status}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
+        <div className="mt-4 space-y-2">
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+            Withdrawal History
+          </p>
+          {withdrawals.length === 0 ? (
+            <p className="rounded-2xl bg-surface px-3.5 py-2.5 text-[11px] font-medium leading-relaxed text-muted-foreground">
+              No withdrawals yet — your real-money payout requests and their live status will appear here.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {withdrawals.map((record) => {
+                const statusMeta = WITHDRAWAL_STATUS_META[record.status]
+                return (
+                  <li key={record.id} className="flex items-center justify-between gap-2 rounded-2xl bg-surface px-3.5 py-2.5">
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold text-foreground">{formatWalletAmount(record.amount)}</p>
+                      <p className="truncate text-[10px] font-medium text-muted-foreground">
+                        {WITHDRAWAL_METHOD_LABELS[record.method]} · {describeWithdrawalPayout(record)}
+                      </p>
+                      <p className="text-[10px] font-medium text-muted-foreground/80">{formatDate(record.createdAt)}</p>
+                    </div>
+                    <span
+                      className={cn(
+                        'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold',
+                        statusMeta.tone === 'brand'
+                          ? 'bg-brand-soft text-brand-deep'
+                          : statusMeta.tone === 'amber'
+                            ? 'bg-amber-soft text-amber'
+                            : 'bg-rose-soft text-rose',
+                      )}
+                    >
+                      {statusMeta.label}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
       </section>
 
       <SettingsSection />
@@ -564,6 +405,9 @@ export function ProfileClient({ settings, products }: { settings: AppSettings; p
         available={available}
         minWithdrawal={minWithdrawal}
         onClose={() => setWithdrawOpen(false)}
+        onSaved={() => {
+          void refreshWithdrawals()
+        }}
       />
     </div>
   )

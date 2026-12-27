@@ -1,6 +1,6 @@
 import { Lock, ShieldCheck } from 'lucide-react'
+import { cashbackExampleText, cashbackRuleText } from '@/lib/cashback'
 import { HOW_IT_WORKS } from '@/lib/content'
-import { formatINR } from '@/lib/format'
 
 export function HowCashbackWorks({ percentage, minOrder }: { percentage: number; minOrder: number }) {
   return (
@@ -30,12 +30,16 @@ export function HowCashbackWorks({ percentage, minOrder }: { percentage: number;
           ))}
         </ol>
 
-        <div className="mt-4 flex items-start gap-2 rounded-2xl bg-card/75 px-3 py-2.5 text-[11px] font-semibold leading-relaxed text-muted-foreground">
-          <Lock aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-deep" />
-          <p>
-            Your {percentage}% cashback share unlocks on eligible orders above {formatINR(minOrder)}. Buykart never asks
-            for OTPs, PINs or card details.
+        <div className="mt-4 rounded-2xl bg-card/90 px-3.5 py-3">
+          <p className="text-xs font-bold leading-relaxed text-foreground">{cashbackRuleText(percentage, minOrder)}</p>
+          <p className="mt-1.5 text-[11px] font-semibold leading-relaxed text-muted-foreground">
+            {cashbackExampleText(percentage)}
           </p>
+        </div>
+
+        <div className="mt-3 flex items-start gap-2 rounded-2xl bg-card/75 px-3 py-2.5 text-[11px] font-semibold leading-relaxed text-muted-foreground">
+          <Lock aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-deep" />
+          <p>Buykart never asks for OTPs, PINs or card details.</p>
         </div>
       </div>
     </section>

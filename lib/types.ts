@@ -20,20 +20,12 @@ export interface StoreOffer {
   price: number
   mrp: number
   discountPercent: number
+  /** Real cashback in rupees when the store data provides it; 0 means "Extra Cashback" applies. */
   cashback: number
   cashbackRate: number
   bankOffer: string
   delivery: string
   url: string
-}
-
-export interface PriceHistory {
-  d7: number[]
-  m3: number[]
-  max: number[]
-  low: number
-  average: number
-  high: number
 }
 
 export interface Product {
@@ -56,8 +48,6 @@ export interface Product {
   netPrice: number
   mood: DealMood
   dealScore: number
-  savingsVsAverage: number
-  history: PriceHistory
   tags: ProductTag[]
   source: 'buykart' | 'supabase'
 }
@@ -103,6 +93,13 @@ export interface AppSettings {
   socials: SocialLink[]
 }
 
+/** Live values from Supabase `cashback_settings`. */
+export interface CashbackSettings {
+  userCashbackPercentage: number
+  minOrderForCashback: number
+  minWithdrawalAmount: number
+}
+
 export interface PriceAlert {
   id: string
   productId: string
@@ -133,6 +130,26 @@ export interface WithdrawalRequest {
   upiId: string
   at: string
   status: 'requested'
+}
+
+export type WithdrawalMethod = 'gpay_upi' | 'phonepe_paytm' | 'bank_transfer' | 'gift_voucher'
+
+export type WithdrawalStatus = 'processing' | 'completed' | 'rejected'
+
+/** A row from the Supabase `withdrawals` table. */
+export interface WithdrawalRecord {
+  id: string
+  amount: number
+  method: WithdrawalMethod
+  payoutDetails: Record<string, string>
+  status: WithdrawalStatus
+  createdAt: string
+}
+
+export interface WithdrawalInput {
+  amount: number
+  method: WithdrawalMethod
+  payoutDetails: Record<string, string>
 }
 
 export interface UserMeta {

@@ -21,4 +21,6 @@ export const TABLES = {
   wishlist: 'wishlist',
   settings: 'app_settings',
   cashback: 'cashback_settings',
+  cashbackSettings: 'cashback_settings',
+  withdrawals: 'withdrawals',
 } as const

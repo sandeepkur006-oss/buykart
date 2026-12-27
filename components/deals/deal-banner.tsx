@@ -37,7 +37,7 @@ export function DealBanner({
       href={href}
       aria-label={`${title} — ${highlight}`}
       className={cn(
-        'relative mx-4 flex min-h-[155px] items-center gap-3 overflow-hidden rounded-2xl p-4 text-background shadow-xl shadow-ink/15 transition active:scale-[0.99]',
+        'relative flex min-h-[175px] w-full items-center gap-3 overflow-hidden rounded-2xl p-5 text-background shadow-xl shadow-ink/15 transition active:scale-[0.99]',
         TONE_CLASSES[tone],
       )}
     >

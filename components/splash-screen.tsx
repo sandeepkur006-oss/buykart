@@ -44,12 +44,14 @@ export function SplashScreen() {
               Buykart<span className="text-brand">.</span>
             </motion.h1>
             <motion.p
-              className="mt-4 max-w-[290px] text-balance text-center text-sm leading-relaxed text-slate-soft"
+              className="mt-4 text-balance text-center text-[15px] font-semibold leading-snug text-slate-soft"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 1.72, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
             >
-              Har Khareed Par Asli Bachat — Compare Every App, Earn Real Cashback!
+              {'Compare Smarter,'}
+              <br />
+              {'Save Bigger!'}
             </motion.p>
           </div>
 
@@ -68,7 +70,7 @@ export function SplashScreen() {
               animate={{ opacity: 1 }}
               transition={{ delay: 0.6, duration: 0.5 }}
             >
-              Shop Smarter. Save Bigger.
+              Compare Smarter. Save Bigger.
             </motion.p>
           </div>
         </motion.div>

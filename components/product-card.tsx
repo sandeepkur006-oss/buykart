@@ -64,15 +64,15 @@ export function ProductCard({ product, className }: { product: Product; classNam
           </div>
 
           <p className="mt-1 w-fit rounded-full bg-amber-soft px-2 py-0.5 text-[10px] font-bold leading-relaxed text-amber">
-            + {formatINR(product.cashback)} cashback
+            {product.cashback > 0 ? `+ ${formatINR(product.cashback)} cashback` : 'Extra Cashback'}
           </p>
 
           <div className="mt-2 flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
             <span className="inline-flex items-center gap-0.5 rounded-md bg-brand-soft px-1.5 py-0.5 font-bold text-brand-deep">
               <Star aria-hidden="true" className="h-3 w-3 fill-brand-deep" />
-              {product.rating.toFixed(1)}
+              {product.rating > 0 ? product.rating.toFixed(1) : 'New'}
             </span>
-            <span>{formatCount(product.reviews)} ratings</span>
+            {product.reviews > 0 && <span>{formatCount(product.reviews)} ratings</span>}
           </div>
 
           <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line/70 pt-2.5">

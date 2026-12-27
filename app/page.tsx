@@ -4,6 +4,7 @@ import { DealBanner } from '@/components/deals/deal-banner'
 import { CashbackVault } from '@/components/home/cashback-vault'
 import { CategoryScroller } from '@/components/home/category-scroller'
 import { MegaHero } from '@/components/home/mega-hero'
+import { SectionEmpty } from '@/components/home/section-empty'
 import { ProductCard } from '@/components/product-card'
 import { SearchForm } from '@/components/search-form'
 import { SectionHeading } from '@/components/section-heading'
@@ -22,12 +23,10 @@ const SECTION_ICONS: Record<string, 'flame' | 'gift' | 'trend'> = {
 export default async function HomePage() {
   const [products, banners] = await Promise.all([getProducts(), getBanners()])
 
-  const hotDeals = [...products]
-    .filter((product) => product.tags.includes('hot'))
+  const taggedHot = products.filter((product) => product.tags.includes('hot'))
+  const hotDealsList = (taggedHot.length > 0 ? taggedHot : products)
+    .slice()
     .sort((a, b) => b.dealScore - a.dealScore)
-    .slice(0, 8)
-
-  const hotDealsList = hotDeals.length > 0 ? hotDeals : [...products].sort((a, b) => b.dealScore - a.dealScore).slice(0, 8)
 
   const hotPromo = banners.promos.hot
 
@@ -61,18 +60,21 @@ export default async function HomePage() {
           href="/deals"
           actionLabel="All deals"
         />
-        <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto px-4 pb-1">
-          {hotDealsList.map((product) => (
-            <ProductCard key={product.id} product={product} className="w-[168px] shrink-0 snap-start" />
-          ))}
-        </div>
+        {hotDealsList.length > 0 ? (
+          <div className="grid grid-cols-2 gap-3 px-4">
+            {hotDealsList.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        ) : (
+          <SectionEmpty hint="Today’s hottest price drops are being verified right now — check back soon." />
+        )}
       </section>
 
       {HOME_SECTIONS.map((section) => {
         const items = products
           .filter((product) => section.categories.includes(product.category))
           .sort((a, b) => b.dealScore - a.dealScore)
-        if (items.length === 0) return null
         const promo = banners.promos[section.id]
 
         return (
@@ -90,11 +92,15 @@ export default async function HomePage() {
               />
             )}
             <SectionHeading title={section.title} subtitle={section.subtitle} href={section.href} />
-            <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto px-4 pb-1">
-              {items.map((product) => (
-                <ProductCard key={product.id} product={product} className="w-[168px] shrink-0 snap-start" />
-              ))}
-            </div>
+            {items.length > 0 ? (
+              <div className="grid grid-cols-2 gap-3 px-4">
+                {items.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+            ) : (
+              <SectionEmpty hint={`New ${section.title} deals are coming soon — check back shortly.`} />
+            )}
           </section>
         )
       })}

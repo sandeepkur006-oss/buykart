@@ -17,18 +17,17 @@ import {
 } from 'lucide-react'
 import { DealScoreRing } from '@/components/deal-score-ring'
 import { PriceAlertSheet } from '@/components/product/price-alert-sheet'
-import { PriceHistoryChart } from '@/components/product/price-history-chart'
 import { ProductCard } from '@/components/product-card'
 import { SectionHeading } from '@/components/section-heading'
 import { StoreLogo } from '@/components/store-logo'
 import { useAuth } from '@/components/providers/auth-provider'
 import { useToast } from '@/components/providers/toast-provider'
 import { DEAL_MOOD_META } from '@/lib/catalog'
-import { CASHBACK_CONFIRM_DAYS } from '@/lib/cashback'
+import { CASHBACK_CONFIRM_DAYS, cashbackExampleText, cashbackRuleText } from '@/lib/cashback'
 import { formatCount, formatINR } from '@/lib/format'
 import { openInShoppingApp } from '@/lib/shopping-app'
 import { STORES } from '@/lib/stores'
-import type { Product, StoreOffer } from '@/lib/types'
+import type { CashbackSettings, Product, StoreOffer } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 const GALLERY = [
@@ -43,7 +42,15 @@ const MOOD_TONES: Record<'brand' | 'rose' | 'amber', { box: string; text: string
   amber: { box: 'border-amber/25 bg-amber-soft', text: 'text-amber', icon: Clock3 },
 }
 
-export function ProductDetail({ product, related }: { product: Product; related: Product[] }) {
+export function ProductDetail({
+  product,
+  related,
+  cashbackSettings,
+}: {
+  product: Product
+  related: Product[]
+  cashbackSettings: CashbackSettings
+}) {
   const { user, meta, openLogin, toggleWishlist, trackClickout } = useAuth()
   const { toast } = useToast()
   const [slide, setSlide] = useState(0)
@@ -188,9 +195,9 @@ export function ProductDetail({ product, related }: { product: Product; related:
               <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold text-muted-foreground">
                 <span className="inline-flex items-center gap-1 rounded-md bg-brand-soft px-1.5 py-0.5 font-bold text-brand-deep">
                   <Star aria-hidden="true" className="h-3 w-3 fill-brand-deep" />
-                  {product.rating.toFixed(1)}
+                  {product.rating > 0 ? product.rating.toFixed(1) : 'New'}
                 </span>
-                <span>{formatCount(product.reviews)} ratings</span>
+                {product.reviews > 0 && <span>{formatCount(product.reviews)} ratings</span>}
                 <span aria-hidden="true" className="h-1 w-1 rounded-full bg-slate-soft" />
                 <span>{product.offers.length} stores compared</span>
               </div>
@@ -254,7 +261,9 @@ export function ProductDetail({ product, related }: { product: Product; related:
             <div className="min-w-0 flex-1">
               <p className="truncate text-base font-extrabold text-background">{bestStore.name}</p>
               <p className="mt-0.5 text-[11px] font-medium leading-snug text-slate-soft">
-                {formatINR(product.price)} + {formatINR(product.cashback)} extra cashback
+                {product.cashback > 0
+                  ? `${formatINR(product.price)} + ${formatINR(product.cashback)} extra cashback`
+                  : `${formatINR(product.price)} + extra cashback`}
               </p>
             </div>
             <div className="shrink-0 text-right">
@@ -274,7 +283,13 @@ export function ProductDetail({ product, related }: { product: Product; related:
             <ExternalLink aria-hidden="true" className="h-4 w-4" />
           </button>
           <p className="mt-2.5 text-center text-[10px] font-medium leading-relaxed text-slate-soft">
-            {`Cashback is tracked automatically and confirms in ${CASHBACK_CONFIRM_DAYS} days — follow it in your wallet.`}
+            {`${cashbackRuleText(
+              cashbackSettings.userCashbackPercentage,
+              cashbackSettings.minOrderForCashback,
+            )} Cashback confirms in ${CASHBACK_CONFIRM_DAYS} days — follow it in your wallet.`}
+          </p>
+          <p className="mt-2 rounded-xl bg-glass/10 px-3 py-2 text-[10px] font-medium leading-relaxed text-slate-soft">
+            {cashbackExampleText(cashbackSettings.userCashbackPercentage)}
           </p>
         </section>
 
@@ -354,8 +369,12 @@ export function ProductDetail({ product, related }: { product: Product; related:
                           </span>
                         )}
                       </div>
-                      <p className="mt-0.5 truncate text-[11px] font-medium text-muted-foreground">{offer.bankOffer}</p>
-                      <p className="mt-0.5 text-[10px] font-semibold text-brand-deep">{offer.delivery}</p>
+                      {offer.bankOffer && (
+                        <p className="mt-0.5 truncate text-[11px] font-medium text-muted-foreground">{offer.bankOffer}</p>
+                      )}
+                      {offer.delivery && (
+                        <p className="mt-0.5 text-[10px] font-semibold text-brand-deep">{offer.delivery}</p>
+                      )}
                     </div>
                     <div className="shrink-0 text-right">
                       <p className="text-[17px] font-extrabold leading-tight tracking-tight text-foreground">
@@ -371,11 +390,13 @@ export function ProductDetail({ product, related }: { product: Product; related:
                   <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/70 pt-3">
                     <div className="min-w-0">
                       <p className="truncate text-[11px] font-extrabold text-amber">
-                        + {formatINR(offer.cashback)} Buykart cashback
+                        {offer.cashback > 0 ? `+ ${formatINR(offer.cashback)} Buykart cashback` : 'Extra Cashback'}
                       </p>
-                      <p className="mt-0.5 text-[10px] font-medium text-muted-foreground">
-                        Net effective {formatINR(offer.price - offer.cashback)}
-                      </p>
+                      {offer.cashback > 0 && (
+                        <p className="mt-0.5 text-[10px] font-medium text-muted-foreground">
+                          Net effective {formatINR(offer.price - offer.cashback)}
+                        </p>
+                      )}
                     </div>
                     <button
                       type="button"
@@ -401,8 +422,6 @@ export function ProductDetail({ product, related }: { product: Product; related:
             may earn a commission on your order, and you get a share as cashback.
           </p>
         </section>
-
-        <PriceHistoryChart history={product.history} />
       </div>
 
       {related.length > 0 && (

@@ -20,11 +20,11 @@ export const revalidate = 300
 
 export const metadata: Metadata = {
   title: {
-    default: 'Buykart — Compare Smart, Shop Smarter!',
+    default: 'Buykart — Compare Smarter, Save Bigger!',
     template: '%s | Buykart',
   },
   description:
-    'Compare prices across Amazon, Flipkart, Myntra, Meesho, Ajio, Croma, Tata CLiQ and Shopsy, spot fake discounts and earn real cashback on every order. Har Khareed Par Asli Bachat.',
+    'Compare prices across Amazon, Flipkart, Myntra, Meesho, Ajio, Croma, Tata CLiQ and Shopsy, spot fake discounts and earn real cashback on every order. Compare Smarter, Save Bigger!',
   applicationName: 'Buykart',
   manifest: '/manifest.webmanifest',
   appleWebApp: {
@@ -45,16 +45,16 @@ export const metadata: Metadata = {
     shortcut: [{ url: '/favicon.png', sizes: '32x32', type: 'image/png' }],
   },
   openGraph: {
-    title: 'Buykart — Compare Smart, Shop Smarter!',
+    title: 'Buykart — Compare Smarter, Save Bigger!',
     description:
-      'Compare prices across 12 shopping apps, catch fake discounts and earn real cashback. Har Khareed Par Asli Bachat.',
+      'Compare prices across 12 shopping apps, catch fake discounts and earn real cashback. Compare Smarter, Save Bigger!',
     siteName: 'Buykart',
     type: 'website',
     locale: 'en_IN',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Buykart — Compare Smart, Shop Smarter!',
+    title: 'Buykart — Compare Smarter, Save Bigger!',
     description: 'Compare prices across 12 shopping apps, catch fake discounts and earn real cashback.',
   },
 }
