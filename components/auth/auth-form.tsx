@@ -27,7 +27,7 @@ function friendlyAuthError(message: string) {
 
 export function AuthForm({
   onSuccess,
-  initialMode = 'login',
+  initialMode = 'signup',
 }: {
   onSuccess?: () => void
   initialMode?: Mode
@@ -63,7 +63,7 @@ export function AuthForm({
       setError('Password must be at least 6 characters long.')
       return
     }
-    if (mode === 'signup' && !agreed) {
+    if (!agreed) {
       setError("Please agree to Buykart's Privacy Policy and Terms & Conditions to continue.")
       return
     }
@@ -121,8 +121,8 @@ export function AuthForm({
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
-      <div className="grid grid-cols-2 gap-1 rounded-full bg-surface p-1" role="tablist" aria-label="Log in or sign up">
-        {(['login', 'signup'] as Mode[]).map((item) => (
+      <div className="grid grid-cols-2 gap-1 rounded-full bg-surface p-1" role="tablist" aria-label="Sign up or log in">
+        {(['signup', 'login'] as Mode[]).map((item) => (
           <button
             key={item}
             type="button"
@@ -187,36 +187,35 @@ export function AuthForm({
         </div>
       </div>
 
-      {mode === 'signup' && (
-        <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl bg-surface px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={agreed}
-            onChange={(event) => setAgreed(event.target.checked)}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
-          />
-          <span>
-            I agree to Buykart&apos;s{' '}
-            <Link
-              href="/legal/privacy"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-bold text-brand-deep underline underline-offset-2"
-            >
-              Privacy Policy
-            </Link>{' '}
-            and{' '}
-            <Link
-              href="/legal/terms"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-bold text-brand-deep underline underline-offset-2"
-            >
-              Terms &amp; Conditions
-            </Link>
-          </span>
-        </label>
-      )}
+      <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl bg-surface px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
+        <input
+          type="checkbox"
+          checked={agreed}
+          onChange={(event) => setAgreed(event.target.checked)}
+          aria-required="true"
+          className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-brand"
+        />
+        <span id={`${id}-agree`}>
+          I agree to Buykart&apos;s{' '}
+          <Link
+            href="/legal/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold text-brand-deep underline underline-offset-2 transition hover:text-brand-night"
+          >
+            Privacy Policy
+          </Link>{' '}
+          and{' '}
+          <Link
+            href="/legal/terms"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold text-brand-deep underline underline-offset-2 transition hover:text-brand-night"
+          >
+            Terms &amp; Conditions
+          </Link>
+        </span>
+      </label>
 
       {notice && (
         <p role="status" className="flex items-start gap-2 rounded-2xl bg-brand-soft px-3.5 py-3 text-xs font-semibold leading-relaxed text-brand-deep">
@@ -233,21 +232,22 @@ export function AuthForm({
 
       <button
         type="submit"
-        disabled={loading}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-sm font-bold text-card shadow-lg shadow-brand/25 transition hover:bg-brand-deep active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
+        disabled={loading || !agreed}
+        aria-describedby={!agreed ? `${id}-agree` : undefined}
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-sm font-bold text-card shadow-lg shadow-brand/25 transition hover:bg-brand-deep active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
       >
         {loading && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
         {loading ? (mode === 'login' ? 'Logging in…' : 'Creating account…') : mode === 'login' ? 'Log In' : 'Create My Account'}
       </button>
 
       <p className="pt-1 text-center text-xs font-medium text-muted-foreground">
-        {mode === 'login' ? 'New to Buykart?' : 'Already have an account?'}{' '}
+        {mode === 'signup' ? 'Already have an account?' : 'New to Buykart?'}{' '}
         <button
           type="button"
-          onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
-          className="font-bold text-brand-deep underline underline-offset-2"
+          onClick={() => switchMode(mode === 'signup' ? 'login' : 'signup')}
+          className="font-bold text-brand-deep underline underline-offset-2 transition hover:text-brand-night"
         >
-          {mode === 'login' ? 'Create an account' : 'Log in instead'}
+          {mode === 'signup' ? 'Log In' : 'Sign Up'}
         </button>
       </p>
     </form>

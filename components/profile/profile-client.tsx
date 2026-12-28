@@ -152,7 +152,7 @@ export function ProfileClient({
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-deep">Buykart Account</p>
               <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-foreground">
-                Log in to your wallet
+                Create an account or log in
               </h1>
             </div>
           </div>
