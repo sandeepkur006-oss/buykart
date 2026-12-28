@@ -3,18 +3,23 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Bell, Gift, Heart } from 'lucide-react'
+import { useState } from 'react'
 import { useAuth } from '@/components/providers/auth-provider'
+import { useSettings } from '@/components/providers/settings-provider'
+import { NotificationsDrawer } from '@/components/notifications-drawer'
 
 export function Header() {
   const router = useRouter()
   const { user, meta, openLogin } = useAuth()
+  const { settings } = useSettings()
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
 
   const wishlistCount = meta.wishlist.length
   const alertCount = meta.alerts.length
 
   const handleRefer = () => {
     if (!user) {
-      openLogin('Log in to grab your referral code and start earning rewards with friends!')
+      openLogin('Sign up to grab your referral code and start earning rewards with friends!')
       return
     }
     router.push('/profile#refer')
@@ -31,14 +36,15 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-glass/60 bg-glass/75 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
       <div className="flex h-14 items-center gap-2 px-4">
-        <Link href="/" aria-label="Buykart home" className="flex shrink-0 items-center gap-2">
+        <Link href="/" aria-label={`${settings.appName} home`} className="flex shrink-0 items-center gap-2">
           <img
-            src="/icons/splash-logo.png"
+            src={settings.logoUrl}
             alt=""
             className="h-8 w-8 rounded-[10px] object-cover shadow-sm shadow-ink/20 ring-1 ring-ink/5"
           />
           <span className="text-[19px] font-extrabold leading-none tracking-tight text-foreground">
-            Buykart<span className="text-brand">.</span>
+            {settings.appName}
+            <span className="text-brand">.</span>
           </span>
         </Link>
 
@@ -66,18 +72,21 @@ export function Header() {
             )}
           </button>
 
-          <Link
-            href="/alerts"
-            aria-label={alertCount > 0 ? `Price alerts, ${alertCount} active` : 'Price alerts'}
+          <button
+            type="button"
+            onClick={() => setNotificationsOpen(true)}
+            aria-label="Notifications"
+            aria-haspopup="dialog"
             className="relative flex h-10 w-10 items-center justify-center rounded-full text-foreground transition hover:bg-surface active:scale-95"
           >
             <Bell aria-hidden="true" className="h-[21px] w-[21px]" />
             {alertCount > 0 && (
               <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose ring-2 ring-glass" />
             )}
-          </Link>
+          </button>
         </div>
       </div>
+      <NotificationsDrawer open={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
     </header>
   )
 }

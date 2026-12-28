@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { useSettings } from '@/components/providers/settings-provider'
 
 export function SplashScreen() {
+  const { settings } = useSettings()
   const [visible, setVisible] = useState(true)
 
   useEffect(() => {
@@ -17,14 +19,14 @@ export function SplashScreen() {
         <motion.div
           key="splash"
           role="status"
-          aria-label="Buykart is launching"
+          aria-label={`${settings.appName} is launching`}
           className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-ink px-8"
           exit={{ y: '-100%', opacity: 0.4, transition: { duration: 0.6, ease: [0.76, 0, 0.24, 1] } }}
         >
           <div className="flex flex-col items-center">
             <motion.img
-              src="/icons/splash-logo.png"
-              alt="Buykart"
+              src={settings.logoUrl}
+              alt={settings.appName}
               className="h-28 w-28 rounded-[2rem] shadow-2xl shadow-brand/30 ring-1 ring-background/10"
               initial={{ scale: 0.42, opacity: 0, y: 70, rotate: -8 }}
               animate={{ scale: [0.42, 1.08, 1], opacity: 1, y: [70, 0, -4], rotate: 0 }}
@@ -41,7 +43,8 @@ export function SplashScreen() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 1.5, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
             >
-              Buykart<span className="text-brand">.</span>
+              {settings.appName}
+              <span className="text-brand">.</span>
             </motion.h1>
             <motion.p
               className="mt-4 text-balance text-center text-[15px] font-semibold leading-snug text-slate-soft"
@@ -49,9 +52,7 @@ export function SplashScreen() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 1.72, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
             >
-              {'Compare Smarter,'}
-              <br />
-              {'Save Bigger!'}
+              {settings.tagline}
             </motion.p>
           </div>
 
@@ -70,7 +71,7 @@ export function SplashScreen() {
               animate={{ opacity: 1 }}
               transition={{ delay: 0.6, duration: 0.5 }}
             >
-              Compare Smarter. Save Bigger.
+              {settings.appName}
             </motion.p>
           </div>
         </motion.div>

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Fraunces, Outfit } from 'next/font/google'
 import './globals.css'
 import { AppProviders } from '@/components/providers/app-providers'
-import { getAppSettings } from '@/lib/data'
+import { getAppSettings, getCashbackSettings } from '@/lib/data'
 
 const outfit = Outfit({
   subsets: ['latin'],
@@ -70,12 +70,15 @@ export const viewport: Viewport = {
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const settings = await getAppSettings()
+  const [settings, cashback] = await Promise.all([getAppSettings(), getCashbackSettings()])
 
   return (
     <html lang="en-IN" className={`${outfit.variable} ${fraunces.variable} bg-background`}>
+      <head>
+        <meta name="cuelinks-verification" content="VERIFY-CL-XQ1HFLLS" />
+      </head>
       <body className="min-h-dvh bg-shell font-sans text-foreground antialiased">
-        <AppProviders settings={settings}>{children}</AppProviders>
+        <AppProviders settings={settings} cashback={cashback}>{children}</AppProviders>
       </body>
     </html>
   )

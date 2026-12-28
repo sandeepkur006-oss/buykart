@@ -20,6 +20,7 @@ export function DealBanner({
   href,
   badge,
   icon = 'flame',
+  image,
 }: {
   tone: Tone
   kicker: string
@@ -29,18 +30,35 @@ export function DealBanner({
   href: string
   badge?: string
   icon?: BannerIcon
+  /** Admin-uploaded artwork from Supabase `banners`; replaces the gradient when present. */
+  image?: string
 }) {
   const Icon = icon === 'gift' ? Gift : icon === 'trend' ? TrendingUp : Flame
 
   return (
+    <div className="px-3">
     <Link
       href={href}
       aria-label={`${title} — ${highlight}`}
       className={cn(
-        'relative flex min-h-[175px] w-full items-center gap-3 overflow-hidden rounded-2xl p-5 text-background shadow-xl shadow-ink/15 transition active:scale-[0.99]',
-        TONE_CLASSES[tone],
+        'relative flex min-h-[195px] w-full items-center gap-3 overflow-hidden rounded-2xl p-5 text-background shadow-xl shadow-ink/15 transition active:scale-[0.99]',
+        !image && TONE_CLASSES[tone],
+        image && 'aspect-[16/9] bg-ink',
       )}
     >
+      {image && (
+        <>
+          <img
+            src={image}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-ink/80 via-ink/40 to-transparent" />
+        </>
+      )}
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 animate-shine bg-gradient-to-r from-transparent via-glass/25 to-transparent"
@@ -51,7 +69,7 @@ export function DealBanner({
           <Icon aria-hidden="true" className="h-3 w-3" />
           {kicker}
         </p>
-        <h2 className="mt-2 text-balance text-[21px] font-extrabold leading-[1.08] tracking-tight">{title}</h2>
+        <h2 className="mt-2 text-balance text-[24px] font-extrabold leading-[1.08] tracking-tight">{title}</h2>
         <p className="mt-1 text-xs font-semibold text-background/80">{highlight}</p>
         <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-extrabold">
           {cta}
@@ -72,5 +90,6 @@ export function DealBanner({
         )}
       </div>
     </Link>
+    </div>
   )
 }

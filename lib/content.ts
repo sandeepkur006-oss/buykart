@@ -250,6 +250,7 @@ export const DEFAULT_SOCIALS: SocialLink[] = [
 
 export const DEFAULT_SETTINGS: AppSettings = {
   appName: 'Buykart',
+  logoUrl: '/icons/splash-logo.png',
   tagline: 'Compare Smarter, Save Bigger!',
   minOrderForCashback: 1000,
   userCashbackPercentage: 40,

@@ -82,17 +82,20 @@ export default async function DealsPage() {
         />
       </div>
 
-      {groups.map((group) => (
+      {groups.map((group, index) => {
+        const adminBanner = banners.deals.length > 0 ? banners.deals[index % banners.deals.length] : null
+        return (
         <section key={group.id} aria-label={group.title} className="space-y-3">
           <DealBanner
             tone={group.tone}
             icon={group.icon}
             kicker={group.kicker}
-            title={group.title}
+            title={adminBanner ? adminBanner.title : group.title}
             highlight={group.highlight}
             cta={group.cta}
-            href={group.href}
+            href={adminBanner ? adminBanner.href : group.href}
             badge={group.badge}
+            image={adminBanner?.image}
           />
           {group.products.length > 0 ? (
             <div className="grid grid-cols-2 gap-3 px-4">
@@ -104,7 +107,8 @@ export default async function DealsPage() {
             <SectionEmpty hint="New deals are being verified for this collection — check back shortly." />
           )}
         </section>
-      ))}
+        )
+      })}
 
       <section aria-label="Set a price alert" className="px-4">
         <div className="flex items-center gap-3 rounded-[1.75rem] border border-line/70 bg-card p-4 shadow-sm shadow-ink/5">

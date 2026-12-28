@@ -10,7 +10,7 @@ import {
   HERO_BANNERS,
   SECTION_PROMOS,
 } from './content'
-import type { AppSettings, CashbackSettings, HeroBanner, Product, PromoBanner } from './types'
+import type { AppSettings, CashbackSettings, HeroBanner, PartnerStore, Product, PromoBanner } from './types'
 
 function asString(value: unknown, fallback = '') {
   return typeof value === 'string' && value.trim() ? value.trim() : fallback
@@ -56,19 +56,24 @@ const fetchAppSettings = unstable_cache(
     if (error || !data || data.length === 0) return DEFAULT_SETTINGS
 
     const row = data[0] as Record<string, unknown>
-    const socials = DEFAULT_SOCIALS.map((social) => {
-      if (social.name === 'Instagram') return { ...social, href: asString(row.instagram_url, social.href) }
-      if (social.name === 'Telegram') return { ...social, href: asString(row.telegram_url, social.href) }
-      if (social.name === 'X') return { ...social, href: asString(row.twitter_url, social.href) }
-      if (social.name === 'YouTube') return { ...social, href: asString(row.youtube_url, social.href) }
-      if (social.name === 'Facebook') return { ...social, href: asString(row.facebook_url, social.href) }
-      if (social.name === 'LinkedIn') return { ...social, href: asString(row.linkedin_url, social.href) }
-      return social
-    })
+    const socialUrls: Record<string, string> = {
+      Facebook: asString(row.facebook_url),
+      Instagram: asString(row.instagram_url),
+      Telegram: asString(row.telegram_url),
+      X: asString(row.twitter_url),
+      LinkedIn: asString(row.linkedin_url),
+      YouTube: asString(row.youtube_url),
+    }
+    // Only networks the Admin Panel has a URL for are shown — each icon opens exactly that URL.
+    const socials = DEFAULT_SOCIALS.filter((social) => isWebUrl(socialUrls[social.name] ?? '')).map((social) => ({
+      ...social,
+      href: socialUrls[social.name],
+    }))
 
     return {
       appName: asString(row.app_name, DEFAULT_SETTINGS.appName),
-      tagline: asString(row.app_tagline, DEFAULT_SETTINGS.tagline),
+      logoUrl: asString(row.logo_url, DEFAULT_SETTINGS.logoUrl),
+      tagline: asString(row.tagline, asString(row.app_tagline, DEFAULT_SETTINGS.tagline)),
       minOrderForCashback: asPositiveNumber(row.min_order_for_cashback, DEFAULT_SETTINGS.minOrderForCashback),
       userCashbackPercentage: asPositiveNumber(row.user_cashback_percentage, DEFAULT_SETTINGS.userCashbackPercentage),
       minWithdrawalAmount: asPositiveNumber(row.min_withdrawal_amount, DEFAULT_SETTINGS.minWithdrawalAmount),
@@ -87,7 +92,7 @@ export const getAppSettings = cache(fetchAppSettings)
 function toCashbackSettings(row: Record<string, unknown>): CashbackSettings {
   return {
     userCashbackPercentage: asPositiveNumber(
-      row.user_cashback_percentage,
+      row.commission_share_percent ?? row.user_cashback_percentage,
       DEFAULT_CASHBACK_SETTINGS.userCashbackPercentage,
     ),
     minOrderForCashback: asPositiveNumber(
@@ -110,18 +115,16 @@ const fetchCashbackSettings = unstable_cache(
   async (): Promise<CashbackSettings> => {
     try {
       const supabase = getSupabaseServerClient()
-      const columns = 'user_cashback_percentage, min_order_for_cashback, min_withdrawal_amount'
-
       const { data, error } = await supabase
         .from(TABLES.cashbackSettings)
-        .select(columns)
+        .select('*')
         .order('id', { ascending: true })
         .limit(1)
       if (!error && data && data.length > 0) return toCashbackSettings(data[0] as Record<string, unknown>)
 
       const { data: settingsRows, error: settingsError } = await supabase
         .from(TABLES.settings)
-        .select(columns)
+        .select('*')
         .order('id', { ascending: true })
         .limit(1)
       if (settingsError || !settingsRows || settingsRows.length === 0) return DEFAULT_CASHBACK_SETTINGS
@@ -207,8 +210,9 @@ function sectionKeyFor(categoryName: string) {
  * instead of being dropped or rendered untitled.
  */
 const fetchBanners = unstable_cache(
-  async (): Promise<{ hero: HeroBanner[]; promos: Record<string, PromoBanner> }> => {
+  async (): Promise<{ hero: HeroBanner[]; promos: Record<string, PromoBanner>; deals: PromoBanner[] }> => {
   const hero: HeroBanner[] = []
+  const deals: PromoBanner[] = []
   const promos: Record<string, PromoBanner> = { ...SECTION_PROMOS }
 
   try {
@@ -223,6 +227,21 @@ const fetchBanners = unstable_cache(
         const type = asString(raw.banner_type).toLowerCase()
         const categoryKey = sectionKeyFor(asString(raw.category_name) || asString(raw.placement))
 
+        const href = rawLink.startsWith('/') || isWebUrl(rawLink) ? rawLink : ''
+
+        if (type.includes('deal')) {
+          const base = SECTION_PROMOS.hot
+          deals.push({
+            ...base,
+            id: `sb-banner-${asString(raw.id, String(deals.length))}`,
+            title: isMeaningfulTitle(title) ? title : base.title,
+            href: href || '/deals',
+            image: isWebUrl(image) ? image : undefined,
+            source: 'supabase',
+          })
+          continue
+        }
+
         if (type.includes('category') || categoryKey) {
           if (!categoryKey) continue
           const fallback = SECTION_PROMOS[categoryKey]
@@ -230,7 +249,8 @@ const fetchBanners = unstable_cache(
             ...fallback,
             id: `sb-banner-${asString(raw.id, categoryKey)}`,
             title: isMeaningfulTitle(title) ? title : fallback.title,
-            href: rawLink.startsWith('/') || isWebUrl(rawLink) ? rawLink : fallback.href,
+            href: href || fallback.href,
+            image: isWebUrl(image) ? image : undefined,
             source: 'supabase',
           }
           continue
@@ -257,8 +277,9 @@ const fetchBanners = unstable_cache(
   }
 
   return {
-    hero: hero.length > 0 ? [...hero, ...HERO_BANNERS] : HERO_BANNERS,
+    hero: hero.length > 0 ? hero : HERO_BANNERS,
     promos,
+    deals,
   }
   },
   ['buykart:banners'],
@@ -266,3 +287,41 @@ const fetchBanners = unstable_cache(
 )
 
 export const getBanners = cache(fetchBanners)
+
+/** Active partner stores from Supabase `partner_stores` (Smart Cashback Vault). */
+const fetchPartnerStores = unstable_cache(
+  async (): Promise<PartnerStore[]> => {
+    try {
+      const supabase = getSupabaseServerClient()
+      const { data, error } = await supabase.from(TABLES.partnerStores).select('*').eq('is_active', true)
+      if (error || !data) return []
+
+      return (data as Record<string, unknown>[])
+        .map((row, index): PartnerStore | null => {
+          const name = asString(row.name) || asString(row.store_name)
+          const affiliateUrl = asString(row.affiliate_url) || asString(row.link_url) || asString(row.url)
+          if (!name || !isWebUrl(affiliateUrl)) return null
+          const rate = row.cashback_rate ?? row.cashback_percent ?? row.cashback_percentage
+          const rateNumber = Number(rate)
+          const cashbackText =
+            asString(row.cashback_text) ||
+            (Number.isFinite(rateNumber) && rateNumber > 0 ? `Up to ${rateNumber}% Cashback` : 'Extra Cashback')
+          return {
+            id: asString(row.id, `store-${index}`),
+            name,
+            logoUrl: asString(row.logo_url) || asString(row.image_url),
+            affiliateUrl,
+            cashbackText,
+            bgColor: asString(row.bg_color, '#0F172A'),
+          }
+        })
+        .filter((store): store is PartnerStore => store !== null)
+    } catch {
+      return []
+    }
+  },
+  ['buykart:partner-stores'],
+  { revalidate: 300, tags: ['buykart:partner-stores'] },
+)
+
+export const getPartnerStores = cache(fetchPartnerStores)

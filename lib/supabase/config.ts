@@ -11,14 +11,23 @@ function normalizeSupabaseUrl(raw: string) {
     .replace(/\/+$/, '')
 }
 
+// Every supported env name is checked, falling back to the Buykart project values above.
 export const SUPABASE_URL = normalizeSupabaseUrl(
-  process.env.NEXT_PUBLIC_BUYKART_SUPABASE_URL || PROJECT_URL,
+  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_BUYKART_SUPABASE_URL ||
+    PROJECT_URL,
 )
 export const SUPABASE_ANON_KEY = (
-  process.env.NEXT_PUBLIC_BUYKART_SUPABASE_KEY || PUBLISHABLE_KEY
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+  process.env.NEXT_PUBLIC_BUYKART_SUPABASE_ANON_KEY ||
+  process.env.NEXT_PUBLIC_BUYKART_SUPABASE_KEY ||
+  PUBLISHABLE_KEY
 ).trim()
 
 export const TABLES = {
+  partnerStores: 'partner_stores',
+  notifications: 'notifications',
+  appNotifications: 'app_notifications',
   products: 'products',
   prices: 'product_store_prices',
   banners: 'banners',

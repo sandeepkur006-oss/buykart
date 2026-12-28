@@ -27,7 +27,7 @@ function friendlyAuthError(message: string) {
 
 export function AuthForm({
   onSuccess,
-  initialMode = 'login',
+  initialMode = 'signup',
 }: {
   onSuccess?: () => void
   initialMode?: Mode
@@ -37,6 +37,7 @@ export function AuthForm({
   const [mode, setMode] = useState<Mode>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [agreed, setAgreed] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -63,8 +64,12 @@ export function AuthForm({
       setError('Password must be at least 6 characters long.')
       return
     }
-    if (mode === 'signup' && !agreed) {
-      setError('Please accept the Privacy Policy & Affiliate Disclosure to continue.')
+    if (mode === 'signup' && password !== confirmPassword) {
+      setError('Passwords do not match. Please re-enter them.')
+      return
+    }
+    if (!agreed) {
+      setError("Please agree to Buykart's Privacy Policy and Terms & Conditions to continue.")
       return
     }
 
@@ -107,6 +112,7 @@ export function AuthForm({
           setNotice("Almost there! We've sent a confirmation link to your email. Confirm it, then log in.")
           setMode('login')
           setPassword('')
+          setConfirmPassword('')
         }
       }
     } catch {
@@ -122,7 +128,7 @@ export function AuthForm({
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
       <div className="grid grid-cols-2 gap-1 rounded-full bg-surface p-1" role="tablist" aria-label="Log in or sign up">
-        {(['login', 'signup'] as Mode[]).map((item) => (
+        {(['signup', 'login'] as Mode[]).map((item) => (
           <button
             key={item}
             type="button"
@@ -188,36 +194,54 @@ export function AuthForm({
       </div>
 
       {mode === 'signup' && (
-        <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl bg-surface px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={agreed}
-            onChange={(event) => setAgreed(event.target.checked)}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
-          />
-          <span>
-            I agree to Buykart&apos;s{' '}
-            <Link
-              href="/legal/privacy"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-bold text-brand-deep underline underline-offset-2"
-            >
-              Privacy Policy
-            </Link>{' '}
-            &amp;{' '}
-            <Link
-              href="/legal/affiliate"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-bold text-brand-deep underline underline-offset-2"
-            >
-              Affiliate Disclosure
-            </Link>
-            .
-          </span>
-        </label>
+        <div>
+          <label htmlFor={`${id}-confirm`} className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+            Confirm password
+          </label>
+          <div className="relative">
+            <Lock aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              id={`${id}-confirm`}
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              placeholder="Re-enter your password"
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              className={inputClass}
+            />
+          </div>
+        </div>
       )}
+
+      <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl bg-surface px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
+        <input
+          type="checkbox"
+          required
+          checked={agreed}
+          onChange={(event) => setAgreed(event.target.checked)}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+        />
+        <span>
+          I agree to Buykart&apos;s{' '}
+          <Link
+            href="/legal/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold text-brand-deep underline underline-offset-2"
+          >
+            Privacy Policy
+          </Link>{' '}
+          and{' '}
+          <Link
+            href="/legal/terms"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold text-brand-deep underline underline-offset-2"
+          >
+            Terms &amp; Conditions
+          </Link>
+        </span>
+      </label>
 
       {notice && (
         <p role="status" className="flex items-start gap-2 rounded-2xl bg-brand-soft px-3.5 py-3 text-xs font-semibold leading-relaxed text-brand-deep">
@@ -234,11 +258,11 @@ export function AuthForm({
 
       <button
         type="submit"
-        disabled={loading}
+        disabled={loading || !agreed}
         className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-sm font-bold text-card shadow-lg shadow-brand/25 transition hover:bg-brand-deep active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
       >
         {loading && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
-        {loading ? (mode === 'login' ? 'Logging in…' : 'Creating account…') : mode === 'login' ? 'Log In' : 'Create My Account'}
+        {loading ? (mode === 'login' ? 'Logging in…' : 'Creating account…') : mode === 'login' ? 'Log In' : 'Sign Up Now'}
       </button>
 
       <p className="pt-1 text-center text-xs font-medium text-muted-foreground">
@@ -248,7 +272,7 @@ export function AuthForm({
           onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
           className="font-bold text-brand-deep underline underline-offset-2"
         >
-          {mode === 'login' ? 'Create an account' : 'Log in instead'}
+          {mode === 'login' ? 'Sign Up Now' : 'Log In'}
         </button>
       </p>
     </form>

@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
-import { BellRing, ChevronDown, Eraser, FileText, HelpCircle, Mail, ShieldCheck } from 'lucide-react'
+import { BellRing, CheckCircle2, ChevronDown, Eraser, FileText, HelpCircle, Loader2, Send, ShieldCheck } from 'lucide-react'
+import { getSupabaseBrowserClient } from '@/lib/supabase/client'
 import { useAuth } from '@/components/providers/auth-provider'
 import { useToast } from '@/components/providers/toast-provider'
 import { FAQS } from '@/lib/content'
@@ -16,11 +17,41 @@ const LEGAL_LINKS = [
 ]
 
 export function SettingsSection() {
-  const { user, meta, setNotifications } = useAuth()
+  const { user, meta, setNotifications, openLogin } = useAuth()
   const { toast } = useToast()
   const [guestNotifications, setGuestNotifications] = useState(true)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [clearing, setClearing] = useState(false)
+  const [feedback, setFeedback] = useState('')
+  const [sendingFeedback, setSendingFeedback] = useState(false)
+  const [feedbackSent, setFeedbackSent] = useState(false)
+
+  const handleFeedback = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const message = feedback.trim()
+    if (message.length < 3) return
+    if (!user) {
+      openLogin('Sign up to send feedback to the Buykart team.')
+      return
+    }
+    setSendingFeedback(true)
+    try {
+      const { error } = await getSupabaseBrowserClient()
+        .from('feedback')
+        .insert({ user_id: user.id, user_email: user.email ?? '', message, status: 'New' })
+      if (error) {
+        toast('Could not send your feedback. Please try again.', 'error')
+        return
+      }
+      setFeedback('')
+      setFeedbackSent(true)
+      toast('Thank you! Your feedback has been sent to the Buykart team.', 'success')
+    } catch {
+      toast('Could not reach Buykart. Check your connection and retry.', 'error')
+    } finally {
+      setSendingFeedback(false)
+    }
+  }
 
   const notifications = user ? meta.notifications : guestNotifications
 
@@ -167,13 +198,37 @@ export function SettingsSection() {
             )
           })}
         </ul>
-        <a
-          href="mailto:support@buykart.app?subject=Buykart%20feedback"
-          className="flex items-center gap-2 border-t border-line/70 px-4 py-3.5 text-xs font-bold text-brand-deep transition hover:bg-surface/70"
-        >
-          <Mail aria-hidden="true" className="h-4 w-4" />
-          Still need help? Email support@buykart.app
-        </a>
+        <form onSubmit={handleFeedback} className="space-y-2.5 border-t border-line/70 p-4">
+          <label htmlFor="feedback-message" className="block text-xs font-bold text-foreground">
+            Still need help? Send us a message
+          </label>
+          <textarea
+            id="feedback-message"
+            value={feedback}
+            onChange={(event) => {
+              setFeedback(event.target.value)
+              setFeedbackSent(false)
+            }}
+            rows={3}
+            maxLength={1000}
+            placeholder="Tell us what you need or how we can improve Buykart"
+            className="w-full resize-none rounded-2xl border border-line bg-surface px-3.5 py-3 text-sm font-medium text-foreground outline-none transition placeholder:text-slate-soft focus:border-brand focus:bg-card focus:ring-4 focus:ring-brand/15"
+          />
+          {feedbackSent && (
+            <p role="status" className="flex items-start gap-2 rounded-2xl bg-brand-soft px-3.5 py-2.5 text-xs font-semibold leading-relaxed text-brand-deep">
+              <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+              Thank you! Your feedback has been sent to the Buykart team.
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={sendingFeedback || feedback.trim().length < 3}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-sm font-bold text-card shadow-md shadow-brand/25 transition hover:bg-brand-deep active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {sendingFeedback ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Send aria-hidden="true" className="h-4 w-4" />}
+            Send Feedback
+          </button>
+        </form>
       </div>
 
       <div className="overflow-hidden rounded-[1.75rem] border border-line/70 bg-card shadow-sm shadow-ink/5">

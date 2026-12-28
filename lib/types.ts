@@ -75,6 +75,8 @@ export interface PromoBanner {
   href: string
   theme: PromoTheme
   offer: string
+  /** Admin-uploaded artwork; when present it replaces the gradient background. */
+  image?: string
   source: 'curated' | 'supabase'
 }
 
@@ -84,8 +86,28 @@ export interface SocialLink {
   icon: string
 }
 
+/** A row from Supabase `partner_stores`, managed in the Admin Panel. */
+export interface PartnerStore {
+  id: string
+  name: string
+  logoUrl: string
+  affiliateUrl: string
+  cashbackText: string
+  bgColor: string
+}
+
+/** An announcement sent from the Admin Panel. */
+export interface AppNotification {
+  id: string
+  title: string
+  message: string
+  link: string
+  createdAt: string
+}
+
 export interface AppSettings {
   appName: string
+  logoUrl: string
   tagline: string
   minOrderForCashback: number
   userCashbackPercentage: number
@@ -134,7 +156,7 @@ export interface WithdrawalRequest {
 
 export type WithdrawalMethod = 'gpay_upi' | 'phonepe_paytm' | 'bank_transfer' | 'gift_voucher'
 
-export type WithdrawalStatus = 'processing' | 'completed' | 'rejected'
+export type WithdrawalStatus = 'processing' | 'approved' | 'completed' | 'rejected'
 
 /** A row from the Supabase `withdrawals` table. */
 export interface WithdrawalRecord {

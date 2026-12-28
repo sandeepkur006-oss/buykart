@@ -14,7 +14,7 @@ export function MegaHero({ banner }: { banner: HeroBanner }) {
         initial={{ opacity: 0, y: 14, scale: 0.985 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: 'spring', stiffness: 210, damping: 24 }}
-        className="relative overflow-hidden rounded-[1.75rem] bg-ink shadow-xl shadow-ink/20"
+        className="relative overflow-hidden rounded-3xl bg-ink shadow-xl shadow-ink/20"
       >
         <Link
           href={banner.href}

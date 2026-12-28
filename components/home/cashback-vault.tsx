@@ -2,18 +2,31 @@
 
 import { motion } from 'framer-motion'
 import { ArrowUpRight, Sparkles } from 'lucide-react'
-import { StoreLogo } from '@/components/store-logo'
-import { STORES, VAULT_APP_IDS } from '@/lib/stores'
+import { openInShoppingApp } from '@/lib/shopping-app'
+import type { PartnerStore } from '@/lib/types'
 
-/** Store tiles always advertise plain "Extra Cashback" — never a misleading 40% badge. */
-const VAULT_BADGE = 'Extra Cashback'
-
-function badgeLabel() {
-  return VAULT_BADGE
+function StoreMark({ store }: { store: PartnerStore }) {
+  if (store.logoUrl) {
+    return (
+      <img
+        src={store.logoUrl}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        className="h-full w-full bg-transparent object-contain drop-shadow-[0_4px_10px_rgba(15,23,42,0.12)] transition-transform duration-200 group-hover:scale-105"
+      />
+    )
+  }
+  return (
+    <span className="flex h-full w-full items-center justify-center text-2xl font-black text-brand-deep">
+      {store.name.charAt(0).toUpperCase()}
+    </span>
+  )
 }
 
-export function CashbackVault() {
-  const apps = VAULT_APP_IDS.map((id) => STORES[id])
+export function CashbackVault({ stores }: { stores: PartnerStore[] }) {
+  if (stores.length === 0) return null
 
   return (
     <section aria-labelledby="vault-title" className="px-4">
@@ -43,32 +56,33 @@ export function CashbackVault() {
           </div>
 
           <ul className="mt-4 grid grid-cols-4 gap-x-1.5 gap-y-3.5">
-            {apps.map((app) => (
-              <li key={app.id}>
+            {stores.map((store) => (
+              <li key={store.id}>
                 <motion.a
-                  href={app.home}
+                  href={store.affiliateUrl}
                   target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Open ${app.name} app — ${badgeLabel()}`}
+                  rel="noopener noreferrer sponsored"
+                  onClick={(event) => {
+                    event.preventDefault()
+                    openInShoppingApp(store.affiliateUrl, store.affiliateUrl, store.name)
+                  }}
+                  aria-label={`Open ${store.name} — ${store.cashbackText}`}
                   whileHover={{ y: -4, scale: 1.05 }}
                   whileTap={{ scale: 0.94 }}
                   transition={{ type: 'spring', stiffness: 420, damping: 18 }}
                   className="group flex flex-col items-center gap-1.5 rounded-2xl px-1 py-1 text-center"
                 >
                   <span className="relative flex h-[60px] w-[60px] items-center justify-center">
-                    <StoreLogo
-                      store={app}
-                      className="h-full w-full drop-shadow-[0_4px_10px_rgba(15,23,42,0.12)] transition-transform duration-200 group-hover:scale-105"
-                    />
+                    <StoreMark store={store} />
                     <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-brand text-card opacity-0 transition group-hover:opacity-100">
                       <ArrowUpRight aria-hidden="true" className="h-3 w-3" />
                     </span>
                   </span>
                   <span className="w-full truncate text-[11px] font-bold leading-none text-foreground">
-                    {app.name}
+                    {store.name}
                   </span>
-                  <span className="whitespace-nowrap rounded-full bg-brand px-1 py-0.5 text-[8px] font-extrabold leading-none tracking-tight text-card">
-                    {badgeLabel()}
+                  <span className="max-w-full truncate rounded-full bg-brand px-1.5 py-0.5 text-[8px] font-extrabold leading-none tracking-tight text-card">
+                    {store.cashbackText}
                   </span>
                 </motion.a>
               </li>

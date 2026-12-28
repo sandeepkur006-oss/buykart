@@ -48,7 +48,7 @@ export function WishlistClient({ products }: { products: Product[] }) {
           </p>
           <button
             type="button"
-            onClick={() => openLogin('Log in to save products and track their prices across apps!')}
+            onClick={() => openLogin('Sign up to save products and track their prices across apps!')}
             className="relative mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-brand px-6 text-sm font-extrabold text-card shadow-lg shadow-brand/25 transition active:scale-95"
           >
             <LogIn aria-hidden="true" className="h-4 w-4" />

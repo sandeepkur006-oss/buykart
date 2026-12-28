@@ -13,7 +13,8 @@ import { LoginModal } from '@/components/login-modal'
 import { OfflineScreen } from '@/components/offline-screen'
 import { PwaRegister } from '@/components/pwa-register'
 import { SplashScreen } from '@/components/splash-screen'
-import type { AppSettings } from '@/lib/types'
+import { SettingsProvider } from '@/components/providers/settings-provider'
+import type { AppSettings, CashbackSettings } from '@/lib/types'
 
 const SWR_DEFAULTS = {
   revalidateOnFocus: false,
@@ -22,10 +23,19 @@ const SWR_DEFAULTS = {
   keepPreviousData: true,
 }
 
-export function AppProviders({ settings, children }: { settings: AppSettings; children: React.ReactNode }) {
+export function AppProviders({
+  settings,
+  cashback,
+  children,
+}: {
+  settings: AppSettings
+  cashback: CashbackSettings
+  children: React.ReactNode
+}) {
   return (
     <SWRConfig value={SWR_DEFAULTS}>
       <NetworkProvider>
+        <SettingsProvider settings={settings} cashback={cashback}>
         <ToastProvider>
           <AuthProvider>
             <PwaRegister />
@@ -35,7 +45,7 @@ export function AppProviders({ settings, children }: { settings: AppSettings; ch
             <div className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-background shadow-2xl shadow-ink/15">
               <Header />
               <main className="flex-1">{children}</main>
-              <Footer socials={settings.socials} />
+              <Footer />
               <div aria-hidden="true" className="h-[calc(4rem+env(safe-area-inset-bottom))]" />
             </div>
             <BottomNav />
@@ -43,6 +53,7 @@ export function AppProviders({ settings, children }: { settings: AppSettings; ch
             <OfflineScreen />
           </AuthProvider>
         </ToastProvider>
+        </SettingsProvider>
       </NetworkProvider>
     </SWRConfig>
   )

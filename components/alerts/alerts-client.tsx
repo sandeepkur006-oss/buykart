@@ -114,7 +114,7 @@ export function AlertsClient({ products }: { products: Product[] }) {
           </p>
           <button
             type="button"
-            onClick={() => openLogin('Log in to set price drop alerts and track every target price!')}
+            onClick={() => openLogin('Sign up to set price drop alerts and track every target price!')}
             className="relative mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-brand px-6 text-sm font-extrabold text-card shadow-lg shadow-brand/25 transition active:scale-95"
           >
             <LogIn aria-hidden="true" className="h-4 w-4" />

@@ -14,8 +14,18 @@ export const WITHDRAWAL_METHOD_LABELS: Record<WithdrawalMethod, string> = {
 
 export const WITHDRAWAL_STATUS_META: Record<WithdrawalStatus, { label: string; tone: 'amber' | 'brand' | 'rose' }> = {
   processing: { label: 'Processing', tone: 'amber' },
+  approved: { label: 'Approved', tone: 'brand' },
   completed: { label: 'Paid', tone: 'brand' },
   rejected: { label: 'Rejected', tone: 'rose' },
+}
+
+/** Maps any Admin-set status text (Processing, Approved, Paid, Rejected, ...) onto the app's status keys. */
+export function toWithdrawalStatus(value: unknown): WithdrawalStatus {
+  const text = typeof value === 'string' ? value.trim().toLowerCase() : ''
+  if (text === 'approved') return 'approved'
+  if (text === 'paid' || text === 'completed' || text === 'complete') return 'completed'
+  if (text === 'rejected' || text === 'declined' || text === 'failed') return 'rejected'
+  return 'processing'
 }
 
 export function isWithdrawalMethod(value: unknown): value is WithdrawalMethod {
@@ -23,7 +33,7 @@ export function isWithdrawalMethod(value: unknown): value is WithdrawalMethod {
 }
 
 export function isWithdrawalStatus(value: unknown): value is WithdrawalStatus {
-  return value === 'processing' || value === 'completed' || value === 'rejected'
+  return value === 'processing' || value === 'approved' || value === 'completed' || value === 'rejected'
 }
 
 /** Short, masked destination summary safe to show in withdrawal history. */
@@ -52,7 +62,7 @@ export function normalizeWithdrawalRow(row: Record<string, unknown>): Withdrawal
   if (!Number.isFinite(amount) || amount <= 0) return null
   const method = row.method
   if (!isWithdrawalMethod(method)) return null
-  const status: WithdrawalStatus = isWithdrawalStatus(row.status) ? row.status : 'processing'
+  const status = toWithdrawalStatus(row.status)
   const rawDetails = row.payout_details
   const payoutDetails: Record<string, string> = {}
   if (rawDetails && typeof rawDetails === 'object' && !Array.isArray(rawDetails)) {

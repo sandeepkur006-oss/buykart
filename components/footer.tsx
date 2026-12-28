@@ -1,24 +1,25 @@
 'use client'
 
 import { useNetwork } from '@/components/providers/network-provider'
-import type { SocialLink } from '@/lib/types'
+import { useSettings } from '@/components/providers/settings-provider'
+import { cashbackRuleText } from '@/lib/cashback'
 
-export function Footer({ socials }: { socials: SocialLink[] }) {
+export function Footer() {
   const { isOffline } = useNetwork()
+  const { settings, cashback } = useSettings()
+  const { socials, appName, logoUrl, tagline } = settings
   if (isOffline) return null
 
   return (
     <footer className="mt-10 px-6 pt-8 text-center">
-      <p className="font-serif text-[34px] font-bold leading-[1.08] tracking-tight text-slate-soft">
-        Compare Smarter,
-        <br />
-        Save Bigger!
+      <p className="text-balance font-serif text-[34px] font-bold leading-[1.08] tracking-tight text-slate-soft">
+        {tagline}
       </p>
 
       <div className="mt-5 flex items-center justify-center gap-2">
         <span className="text-[13px] font-medium text-muted-foreground">Powered by</span>
-        <img src="/icons/splash-logo.png" alt="" loading="lazy" decoding="async" className="h-6 w-6 rounded-lg object-cover" />
-        <span className="text-[15px] font-extrabold tracking-tight text-foreground">Buykart</span>
+        <img src={logoUrl} alt="" loading="lazy" decoding="async" className="h-6 w-6 rounded-lg object-cover" />
+        <span className="text-[15px] font-extrabold tracking-tight text-foreground">{appName}</span>
       </div>
 
       <p className="mt-6 text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">Follow us on</p>
@@ -45,8 +46,7 @@ export function Footer({ socials }: { socials: SocialLink[] }) {
       </ul>
 
       <p className="mx-auto mt-6 max-w-[300px] text-[11px] leading-relaxed text-muted-foreground/80">
-        Buykart may earn an affiliate commission when you shop through our links. Prices are indicative and may change on
-        the store page.
+        {appName} may earn an affiliate commission when you shop through our links. {cashbackRuleText(cashback.userCashbackPercentage, cashback.minOrderForCashback)} Prices are indicative and may change on the store page.
       </p>
     </footer>
   )
