@@ -28,6 +28,29 @@ export interface StoreOffer {
   url: string
 }
 
+/** A row from the Supabase `partner_stores` table shown in the Cashback Vault. */
+export interface PartnerStore {
+  id: string
+  name: string
+  logoUrl: string
+  cashbackText: string
+  affiliateUrl: string
+  bgColor: string
+  description: string
+  displayOrder: number
+}
+
+/** An announcement from the Admin Panel (`app_notifications` / `notifications`). */
+export interface AdminNotification {
+  id: string
+  title: string
+  message: string
+  link: string
+  createdAt: string
+}
+
+export type AuthMode = 'login' | 'signup'
+
 export interface Product {
   id: string
   title: string
@@ -45,6 +68,8 @@ export interface Product {
   offers: StoreOffer[]
   bestOffer: StoreOffer
   cashback: number
+  /** Mirrors `estimated_cashback` from the products feed; 0 renders as "Extra Cashback". */
+  estimatedCashback: number
   netPrice: number
   mood: DealMood
   dealScore: number
@@ -75,6 +100,8 @@ export interface PromoBanner {
   href: string
   theme: PromoTheme
   offer: string
+  /** Admin-uploaded banner artwork from Supabase `banners.image_url`. */
+  image?: string
   source: 'curated' | 'supabase'
 }
 
@@ -86,6 +113,7 @@ export interface SocialLink {
 
 export interface AppSettings {
   appName: string
+  logoUrl: string
   tagline: string
   minOrderForCashback: number
   userCashbackPercentage: number
@@ -134,7 +162,7 @@ export interface WithdrawalRequest {
 
 export type WithdrawalMethod = 'gpay_upi' | 'phonepe_paytm' | 'bank_transfer' | 'gift_voucher'
 
-export type WithdrawalStatus = 'processing' | 'completed' | 'rejected'
+export type WithdrawalStatus = 'processing' | 'approved' | 'paid' | 'rejected'
 
 /** A row from the Supabase `withdrawals` table. */
 export interface WithdrawalRecord {

@@ -64,7 +64,7 @@ export function ProductCard({ product, className }: { product: Product; classNam
           </div>
 
           <p className="mt-1 w-fit rounded-full bg-amber-soft px-2 py-0.5 text-[10px] font-bold leading-relaxed text-amber">
-            {product.cashback > 0 ? `+ ${formatINR(product.cashback)} cashback` : 'Extra Cashback'}
+            {product.estimatedCashback > 0 ? `+${formatINR(product.estimatedCashback)} Cashback` : 'Extra Cashback'}
           </p>
 
           <div className="mt-2 flex items-center gap-2 text-[11px] font-medium text-muted-foreground">

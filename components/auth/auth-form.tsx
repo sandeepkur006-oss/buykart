@@ -64,7 +64,7 @@ export function AuthForm({
       return
     }
     if (mode === 'signup' && !agreed) {
-      setError('Please accept the Privacy Policy & Affiliate Disclosure to continue.')
+      setError("Please agree to Buykart's Privacy Policy and Terms & Conditions to continue.")
       return
     }
 
@@ -205,16 +205,15 @@ export function AuthForm({
             >
               Privacy Policy
             </Link>{' '}
-            &amp;{' '}
+            and{' '}
             <Link
-              href="/legal/affiliate"
+              href="/legal/terms"
               target="_blank"
               rel="noopener noreferrer"
               className="font-bold text-brand-deep underline underline-offset-2"
             >
-              Affiliate Disclosure
+              Terms &amp; Conditions
             </Link>
-            .
           </span>
         </label>
       )}

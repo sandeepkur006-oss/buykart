@@ -1,19 +1,89 @@
 'use client'
 
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowUpRight, Sparkles } from 'lucide-react'
-import { StoreLogo } from '@/components/store-logo'
 import { STORES, VAULT_APP_IDS } from '@/lib/stores'
+import type { PartnerStore } from '@/lib/types'
 
-/** Store tiles always advertise plain "Extra Cashback" — never a misleading 40% badge. */
-const VAULT_BADGE = 'Extra Cashback'
-
-function badgeLabel() {
-  return VAULT_BADGE
+const LOCAL_LOGOS: Record<string, string> = {
+  amazon: '/logos/amazon.svg',
+  flipkart: '/logos/flipkart.png',
+  myntra: '/logos/myntra.png',
+  meesho: '/logos/meesho.png',
+  ajio: '/logos/ajio.png',
+  shopsy: '/logos/shopsy.png',
+  croma: '/logos/croma.png',
+  tatacliq: '/logos/tatacliq.png',
+  nykaa: '/logos/nykaa.png',
+  mamaearth: '/logos/mamaearth.png',
+  shyaway: '/logos/shyaway.png',
+  boat: '/logos/boat.svg',
 }
 
-export function CashbackVault() {
-  const apps = VAULT_APP_IDS.map((id) => STORES[id])
+const FALLBACK_STORES: PartnerStore[] = VAULT_APP_IDS.map((id, index) => {
+  const store = STORES[id]
+  return {
+    id,
+    name: store.name,
+    logoUrl: store.logo,
+    cashbackText: 'Extra Cashback',
+    affiliateUrl: store.home,
+    bgColor: '',
+    description: '',
+    displayOrder: index,
+  }
+})
+
+function normalizeName(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+function PartnerLogo({ store }: { store: PartnerStore }) {
+  const [remoteFailed, setRemoteFailed] = useState(false)
+  const [localFailed, setLocalFailed] = useState(false)
+  const localLogo = LOCAL_LOGOS[normalizeName(store.name)] ?? ''
+  const remote = store.logoUrl && !remoteFailed ? store.logoUrl : ''
+  const local = localLogo && !localFailed ? localLogo : ''
+  const src = remote || local
+
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        onError={() => {
+          if (src === remote) setRemoteFailed(true)
+          else setLocalFailed(true)
+        }}
+        className="h-full w-full object-contain drop-shadow-[0_4px_10px_rgba(15,23,42,0.12)] transition-transform duration-200 group-hover:scale-105"
+      />
+    )
+  }
+
+  const initials = store.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase() ?? '')
+    .join('')
+
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-full w-full items-center justify-center text-[19px] font-extrabold tracking-tight"
+      style={{ color: store.bgColor || 'var(--brand-deep)' }}
+    >
+      {initials}
+    </span>
+  )
+}
+
+export function CashbackVault({ stores }: { stores: PartnerStore[] }) {
+  const partners = stores.length > 0 ? stores : FALLBACK_STORES
 
   return (
     <section aria-labelledby="vault-title" className="px-4">
@@ -43,32 +113,32 @@ export function CashbackVault() {
           </div>
 
           <ul className="mt-4 grid grid-cols-4 gap-x-1.5 gap-y-3.5">
-            {apps.map((app) => (
-              <li key={app.id}>
+            {partners.map((store) => (
+              <li key={store.id}>
                 <motion.a
-                  href={app.home}
+                  href={store.affiliateUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`Open ${app.name} app — ${badgeLabel()}`}
+                  aria-label={`Open ${store.name} — ${store.cashbackText}`}
                   whileHover={{ y: -4, scale: 1.05 }}
                   whileTap={{ scale: 0.94 }}
                   transition={{ type: 'spring', stiffness: 420, damping: 18 }}
                   className="group flex flex-col items-center gap-1.5 rounded-2xl px-1 py-1 text-center"
                 >
                   <span className="relative flex h-[60px] w-[60px] items-center justify-center">
-                    <StoreLogo
-                      store={app}
-                      className="h-full w-full drop-shadow-[0_4px_10px_rgba(15,23,42,0.12)] transition-transform duration-200 group-hover:scale-105"
-                    />
+                    <PartnerLogo store={store} />
                     <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-brand text-card opacity-0 transition group-hover:opacity-100">
                       <ArrowUpRight aria-hidden="true" className="h-3 w-3" />
                     </span>
                   </span>
                   <span className="w-full truncate text-[11px] font-bold leading-none text-foreground">
-                    {app.name}
+                    {store.name}
                   </span>
-                  <span className="whitespace-nowrap rounded-full bg-brand px-1 py-0.5 text-[8px] font-extrabold leading-none tracking-tight text-card">
-                    {badgeLabel()}
+                  <span
+                    className="mt-0.5 flex min-h-[22px] w-full items-center justify-center rounded-lg bg-brand px-1 py-1 text-[8px] font-extrabold leading-[1.15] text-card"
+                    style={store.bgColor ? { backgroundColor: store.bgColor } : undefined}
+                  >
+                    {store.cashbackText}
                   </span>
                 </motion.a>
               </li>

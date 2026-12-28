@@ -31,15 +31,15 @@ export function AppProviders({ settings, children }: { settings: AppSettings; ch
             <PwaRegister />
             <PriceAlertWatcher />
             <LaunchHomeGuard />
-            <SplashScreen />
+            <SplashScreen settings={settings} />
             <div className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-background shadow-2xl shadow-ink/15">
-              <Header />
+              <Header settings={settings} />
               <main className="flex-1">{children}</main>
-              <Footer socials={settings.socials} />
+              <Footer settings={settings} />
               <div aria-hidden="true" className="h-[calc(4rem+env(safe-area-inset-bottom))]" />
             </div>
             <BottomNav />
-            <LoginModal />
+            <LoginModal settings={settings} />
             <OfflineScreen />
           </AuthProvider>
         </ToastProvider>

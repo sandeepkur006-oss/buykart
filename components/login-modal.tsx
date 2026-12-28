@@ -5,9 +5,11 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Sparkles, X } from 'lucide-react'
 import { AuthForm } from '@/components/auth/auth-form'
 import { useAuth } from '@/components/providers/auth-provider'
+import type { AppSettings } from '@/lib/types'
 
-export function LoginModal() {
-  const { loginOpen, loginMessage, closeLogin } = useAuth()
+export function LoginModal({ settings }: { settings: AppSettings }) {
+  const { loginOpen, loginMessage, loginMode, closeLogin } = useAuth()
+  const { appName, logoUrl } = settings
 
   useEffect(() => {
     if (!loginOpen) return
@@ -60,13 +62,13 @@ export function LoginModal() {
 
             <div className="flex items-center gap-3 pr-10">
               <img
-                src="/icons/splash-logo.png"
+                src={logoUrl}
                 alt=""
                 className="h-12 w-12 rounded-2xl object-cover shadow-md shadow-ink/15 ring-1 ring-ink/5"
               />
               <div>
                 <h2 id="login-modal-title" className="text-xl font-extrabold tracking-tight text-foreground">
-                  Join Buykart
+                  Join {appName}
                 </h2>
                 <p className="text-xs font-medium text-muted-foreground">One account for cashback, wishlist &amp; alerts</p>
               </div>
@@ -75,12 +77,13 @@ export function LoginModal() {
             <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-brand-soft px-3.5 py-3 text-[13px] font-semibold leading-relaxed text-brand-deep">
               <Sparkles aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
               <p>
-                {loginMessage || 'Please log in to track your cashback, save products, or set price drop alerts!'}
+                {loginMessage ||
+                  `Create your free ${appName} account to earn cashback, save products, or set price drop alerts!`}
               </p>
             </div>
 
             <div className="mt-5">
-              <AuthForm onSuccess={closeLogin} />
+              <AuthForm key={loginMode} initialMode={loginMode} onSuccess={closeLogin} />
             </div>
           </motion.div>
         </motion.div>

@@ -1,3 +1,7 @@
+import { cashbackExampleText, cashbackRuleText } from './cashback'
+import { formatINR } from './format'
+import type { CashbackSettings } from './types'
+
 export interface LegalSection {
   heading: string
   paragraphs: string[]
@@ -95,3 +99,34 @@ export const LEGAL_DOCUMENTS: Record<string, LegalDocument> = {
 }
 
 export const LEGAL_SLUGS = Object.keys(LEGAL_DOCUMENTS)
+
+const DEFAULT_CASHBACK_PARAGRAPH =
+  "Earn 40% of Buykart's affiliate commission as real cashback on eligible orders of ₹1,000+. Example: On a ₹5,000 order where Buykart earns ₹250 store commission, you get 40% (₹100) real cashback in your wallet."
+const DEFAULT_WITHDRAWAL_PARAGRAPH =
+  'Withdrawals are available once your confirmed cashback meets the minimum amount shown in your wallet.'
+
+/** Legal copy with the live `cashback_settings` amounts substituted in. */
+export function resolveLegalDocument(slug: string, settings: CashbackSettings): LegalDocument | null {
+  const doc = LEGAL_DOCUMENTS[slug]
+  if (!doc) return null
+
+  const cashbackCopy = `${cashbackRuleText(
+    settings.userCashbackPercentage,
+    settings.minOrderForCashback,
+  )} ${cashbackExampleText(settings.userCashbackPercentage)}`
+  const withdrawalCopy = `Withdrawals are available once your confirmed cashback reaches the minimum withdrawal amount of ${formatINR(
+    settings.minWithdrawalAmount,
+  )}.`
+
+  return {
+    ...doc,
+    sections: doc.sections.map((section) => ({
+      ...section,
+      paragraphs: section.paragraphs.map((paragraph) => {
+        if (paragraph.includes(DEFAULT_CASHBACK_PARAGRAPH)) return cashbackCopy
+        if (paragraph === DEFAULT_WITHDRAWAL_PARAGRAPH) return withdrawalCopy
+        return paragraph
+      }),
+    })),
+  }
+}

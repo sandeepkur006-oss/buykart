@@ -14,7 +14,8 @@ export const WITHDRAWAL_METHOD_LABELS: Record<WithdrawalMethod, string> = {
 
 export const WITHDRAWAL_STATUS_META: Record<WithdrawalStatus, { label: string; tone: 'amber' | 'brand' | 'rose' }> = {
   processing: { label: 'Processing', tone: 'amber' },
-  completed: { label: 'Paid', tone: 'brand' },
+  approved: { label: 'Approved', tone: 'brand' },
+  paid: { label: 'Paid', tone: 'brand' },
   rejected: { label: 'Rejected', tone: 'rose' },
 }
 
@@ -23,7 +24,7 @@ export function isWithdrawalMethod(value: unknown): value is WithdrawalMethod {
 }
 
 export function isWithdrawalStatus(value: unknown): value is WithdrawalStatus {
-  return value === 'processing' || value === 'completed' || value === 'rejected'
+  return value === 'processing' || value === 'approved' || value === 'paid' || value === 'rejected'
 }
 
 /** Short, masked destination summary safe to show in withdrawal history. */
@@ -52,7 +53,14 @@ export function normalizeWithdrawalRow(row: Record<string, unknown>): Withdrawal
   if (!Number.isFinite(amount) || amount <= 0) return null
   const method = row.method
   if (!isWithdrawalMethod(method)) return null
-  const status: WithdrawalStatus = isWithdrawalStatus(row.status) ? row.status : 'processing'
+  // Admin Panel may write "Approved", "Paid" or the legacy "completed".
+  const rawStatus = typeof row.status === 'string' ? row.status.trim().toLowerCase() : ''
+  const status: WithdrawalStatus =
+    rawStatus === 'completed' || rawStatus === 'paid'
+      ? 'paid'
+      : isWithdrawalStatus(rawStatus)
+        ? rawStatus
+        : 'processing'
   const rawDetails = row.payout_details
   const payoutDetails: Record<string, string> = {}
   if (rawDetails && typeof rawDetails === 'object' && !Array.isArray(rawDetails)) {

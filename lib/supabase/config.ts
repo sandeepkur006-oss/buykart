@@ -29,4 +29,8 @@ export const TABLES = {
   cashback: 'cashback_settings',
   cashbackSettings: 'cashback_settings',
   withdrawals: 'withdrawals',
+  partnerStores: 'partner_stores',
+  notifications: 'app_notifications',
+  notificationsFallback: 'notifications',
+  feedback: 'feedback',
 } as const

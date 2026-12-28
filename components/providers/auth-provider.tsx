@@ -5,7 +5,7 @@ import type { User } from '@supabase/supabase-js'
 import { getSupabaseBrowserClient } from '@/lib/supabase/client'
 import { confirmEligibleClickouts, makeOrderRef, normalizeClickout, roundMoney } from '@/lib/cashback'
 import { formatINR } from '@/lib/format'
-import type { Clickout, PriceAlert, UserMeta, WithdrawalInput, WithdrawalRequest } from '@/lib/types'
+import type { AuthMode, Clickout, PriceAlert, UserMeta, WithdrawalInput, WithdrawalRequest } from '@/lib/types'
 import type { StoreId } from '@/lib/stores'
 import { useToast } from './toast-provider'
 
@@ -88,7 +88,8 @@ interface AuthContextValue {
   initializing: boolean
   loginOpen: boolean
   loginMessage: string
-  openLogin: (message?: string) => void
+  loginMode: AuthMode
+  openLogin: (message?: string, mode?: AuthMode) => void
   closeLogin: () => void
   signOut: () => Promise<void>
   toggleWishlist: (productId: string) => Promise<'added' | 'removed' | 'auth' | 'error'>
@@ -113,6 +114,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [initializing, setInitializing] = useState(true)
   const [loginOpen, setLoginOpen] = useState(false)
   const [loginMessage, setLoginMessage] = useState('')
+  const [loginMode, setLoginMode] = useState<AuthMode>('signup')
   const userRef = useRef<User | null>(null)
   const writeQueueRef = useRef<Promise<unknown>>(Promise.resolve())
   const settledUserRef = useRef<string | null>(null)
@@ -145,8 +147,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
-  const openLogin = useCallback((message?: string) => {
+  // Purchase-intent actions (Buy Now, Set Alert, Wishlist) open on Sign Up by default.
+  const openLogin = useCallback((message?: string, mode: AuthMode = 'signup') => {
     setLoginMessage(message ?? '')
+    setLoginMode(mode)
     setLoginOpen(true)
   }, [])
 
@@ -210,7 +214,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const toggleWishlist = useCallback<AuthContextValue['toggleWishlist']>(
     async (productId) => {
       if (!user) {
-        openLogin()
+        openLogin('Create your free Buykart account to save products to your wishlist and track their prices!')
         return 'auth'
       }
       let outcome: 'added' | 'removed' = 'added'
@@ -231,7 +235,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const addAlert = useCallback<AuthContextValue['addAlert']>(
     async (productId, targetPrice) => {
       if (!user) {
-        openLogin()
+        openLogin('Create your free Buykart account to set a price alert and get notified the moment it drops!')
         return false
       }
       const alert: PriceAlert = {
@@ -282,7 +286,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const trackClickout = useCallback<AuthContextValue['trackClickout']>(
     async (payload) => {
       if (!user) {
-        openLogin()
+        openLogin('Create your free Buykart account to earn cashback on this order and track it in your wallet!')
         return 'auth'
       }
       let outcome: 'tracked' | 'duplicate' = 'tracked'
@@ -387,6 +391,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       initializing,
       loginOpen,
       loginMessage,
+      loginMode,
       openLogin,
       closeLogin,
       signOut,
@@ -404,6 +409,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       initializing,
       loginOpen,
       loginMessage,
+      loginMode,
       openLogin,
       closeLogin,
       signOut,

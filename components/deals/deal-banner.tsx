@@ -20,6 +20,7 @@ export function DealBanner({
   href,
   badge,
   icon = 'flame',
+  image,
 }: {
   tone: Tone
   kicker: string
@@ -29,7 +30,27 @@ export function DealBanner({
   href: string
   badge?: string
   icon?: BannerIcon
+  image?: string
 }) {
+  if (image) {
+    return (
+      <Link
+        href={href}
+        aria-label={`${title}${highlight ? ` — ${highlight}` : ''}`}
+        className="group relative block aspect-[16/9] min-h-[195px] w-full overflow-hidden rounded-2xl bg-ink shadow-xl shadow-ink/15 transition active:scale-[0.99]"
+      >
+        <img
+          src={image}
+          alt={title}
+          draggable={false}
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+        />
+      </Link>
+    )
+  }
+
   const Icon = icon === 'gift' ? Gift : icon === 'trend' ? TrendingUp : Flame
 
   return (
@@ -37,7 +58,7 @@ export function DealBanner({
       href={href}
       aria-label={`${title} — ${highlight}`}
       className={cn(
-        'relative flex min-h-[175px] w-full items-center gap-3 overflow-hidden rounded-2xl p-5 text-background shadow-xl shadow-ink/15 transition active:scale-[0.99]',
+        'relative flex aspect-[16/9] min-h-[195px] w-full items-center gap-3 overflow-hidden rounded-2xl p-5 text-background shadow-xl shadow-ink/15 transition active:scale-[0.99]',
         TONE_CLASSES[tone],
       )}
     >
@@ -51,9 +72,9 @@ export function DealBanner({
           <Icon aria-hidden="true" className="h-3 w-3" />
           {kicker}
         </p>
-        <h2 className="mt-2 text-balance text-[21px] font-extrabold leading-[1.08] tracking-tight">{title}</h2>
-        <p className="mt-1 text-xs font-semibold text-background/80">{highlight}</p>
-        <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-extrabold">
+        <h2 className="mt-2.5 text-balance text-[24px] font-extrabold leading-[1.08] tracking-tight">{title}</h2>
+        <p className="mt-1.5 text-[13px] font-semibold leading-relaxed text-background/85">{highlight}</p>
+        <span className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-extrabold">
           {cta}
           <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
         </span>
@@ -61,8 +82,8 @@ export function DealBanner({
 
       <div className="relative shrink-0 pr-1">
         <div className="animate-float">
-          <div className="flex h-16 w-16 -rotate-6 items-center justify-center rounded-2xl border border-glass/25 bg-glass/15 shadow-lg shadow-ink/25 backdrop-blur-md">
-            <ShoppingBag aria-hidden="true" className="h-7 w-7 text-background" />
+          <div className="flex h-[72px] w-[72px] -rotate-6 items-center justify-center rounded-2xl border border-glass/25 bg-glass/15 shadow-lg shadow-ink/25 backdrop-blur-md">
+            <ShoppingBag aria-hidden="true" className="h-8 w-8 text-background" />
           </div>
         </div>
         {badge && (

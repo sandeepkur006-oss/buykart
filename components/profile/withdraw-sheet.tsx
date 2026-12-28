@@ -109,12 +109,13 @@ async function fetchLiveMinWithdrawal() {
   const readFrom = async (table: string) => {
     const { data, error } = await supabase
       .from(table)
-      .select('min_withdrawal_amount')
+      .select('*')
       .order('id', { ascending: true })
       .limit(1)
       .maybeSingle()
     if (error || !data) return null
-    const value = Number((data as { min_withdrawal_amount?: unknown }).min_withdrawal_amount)
+    const row = data as Record<string, unknown>
+    const value = Number(row.min_withdrawal_amount)
     return Number.isFinite(value) && value > 0 ? value : null
   }
   return (await readFrom(TABLES.cashbackSettings)) ?? (await readFrom(TABLES.settings))

@@ -3,10 +3,14 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
-import { BellRing, ChevronDown, Eraser, FileText, HelpCircle, Mail, ShieldCheck } from 'lucide-react'
+import { BellRing, ChevronDown, Eraser, FileText, HelpCircle, Loader2, Mail, Send, ShieldCheck } from 'lucide-react'
 import { useAuth } from '@/components/providers/auth-provider'
 import { useToast } from '@/components/providers/toast-provider'
+import { cashbackExampleText, cashbackRuleText } from '@/lib/cashback'
 import { FAQS } from '@/lib/content'
+import { getSupabaseBrowserClient } from '@/lib/supabase/client'
+import { TABLES } from '@/lib/supabase/config'
+import type { CashbackSettings } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 const LEGAL_LINKS = [
@@ -15,14 +19,71 @@ const LEGAL_LINKS = [
   { href: '/legal/affiliate', label: 'Affiliate Disclosure', icon: FileText },
 ]
 
-export function SettingsSection() {
-  const { user, meta, setNotifications } = useAuth()
+export function SettingsSection({ cashbackSettings }: { cashbackSettings?: CashbackSettings }) {
+  const { user, meta, setNotifications, openLogin } = useAuth()
   const { toast } = useToast()
   const [guestNotifications, setGuestNotifications] = useState(true)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [clearing, setClearing] = useState(false)
+  const [feedback, setFeedback] = useState('')
+  const [feedbackSending, setFeedbackSending] = useState(false)
+  const [feedbackSent, setFeedbackSent] = useState(false)
+  const [feedbackError, setFeedbackError] = useState('')
 
   const notifications = user ? meta.notifications : guestNotifications
+
+  const faqs = cashbackSettings
+    ? FAQS.map((faq, index) =>
+        index === 0
+          ? {
+              ...faq,
+              a: `Pick a product, compare prices across every shopping app and tap Buy Now on the store you like. ${cashbackRuleText(
+                cashbackSettings.userCashbackPercentage,
+                cashbackSettings.minOrderForCashback,
+              )} ${cashbackExampleText(cashbackSettings.userCashbackPercentage)}`,
+            }
+          : faq,
+      )
+    : FAQS
+
+  const handleFeedbackSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setFeedbackError('')
+    setFeedbackSent(false)
+
+    if (!user) {
+      setFeedbackError('Please log in to send feedback to the Buykart team.')
+      openLogin('Log in to your account to send feedback to the Buykart team.', 'login')
+      return
+    }
+
+    const message = feedback.trim()
+    if (message.length < 3) {
+      setFeedbackError('Please write a short message before sending.')
+      return
+    }
+
+    setFeedbackSending(true)
+    try {
+      const { error } = await getSupabaseBrowserClient().from(TABLES.feedback).insert({
+        user_id: user.id,
+        user_email: user.email ?? '',
+        message,
+        status: 'New',
+      })
+      if (error) {
+        setFeedbackError('Could not send your feedback. Please try again.')
+        return
+      }
+      setFeedback('')
+      setFeedbackSent(true)
+      toast('Feedback sent — thank you!', 'success')
+    } catch {
+      setFeedbackError('Could not reach Buykart. Check your connection and try again.')
+    } finally {
+      setFeedbackSending(false)
+    }
+  }
 
   const handleToggle = async () => {
     const next = !notifications
@@ -131,7 +192,7 @@ export function SettingsSection() {
           <h3 className="text-sm font-extrabold tracking-tight text-foreground">Help &amp; Feedback</h3>
         </div>
         <ul className="divide-y divide-line/70 px-4">
-          {FAQS.map((faq, index) => {
+          {faqs.map((faq, index) => {
             const open = openFaq === index
             return (
               <li key={faq.q}>
@@ -167,6 +228,54 @@ export function SettingsSection() {
             )
           })}
         </ul>
+        <div className="border-t border-line/70 px-4 py-4">
+          <form onSubmit={handleFeedbackSubmit} noValidate className="space-y-2.5">
+            <label
+              htmlFor="profile-feedback"
+              className="block text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground"
+            >
+              Send us a message
+            </label>
+            <textarea
+              id="profile-feedback"
+              rows={3}
+              maxLength={1000}
+              value={feedback}
+              onChange={(event) => {
+                setFeedback(event.target.value)
+                setFeedbackError('')
+                setFeedbackSent(false)
+              }}
+              placeholder="Tell us what you love, what isn't working, or what you'd like to see next…"
+              className="w-full resize-none rounded-2xl border border-line bg-surface px-3.5 py-3 text-sm font-medium leading-relaxed text-foreground outline-none transition placeholder:text-slate-soft focus:border-brand focus:bg-card focus:ring-4 focus:ring-brand/15"
+            />
+            {feedbackSent && (
+              <p
+                role="status"
+                className="rounded-2xl bg-brand-soft px-3.5 py-3 text-xs font-semibold leading-relaxed text-brand-deep"
+              >
+                Thank you! Your feedback has been sent to the Buykart team.
+              </p>
+            )}
+            {feedbackError && (
+              <p role="alert" className="rounded-2xl bg-rose-soft px-3.5 py-3 text-xs font-semibold leading-relaxed text-rose">
+                {feedbackError}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={feedbackSending}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-ink text-xs font-extrabold text-background transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              {feedbackSending ? (
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send aria-hidden="true" className="h-4 w-4" />
+              )}
+              {feedbackSending ? 'Sending…' : 'Send Feedback'}
+            </button>
+          </form>
+        </div>
         <a
           href="mailto:support@buykart.app?subject=Buykart%20feedback"
           className="flex items-center gap-2 border-t border-line/70 px-4 py-3.5 text-xs font-bold text-brand-deep transition hover:bg-surface/70"

@@ -173,22 +173,32 @@ export function openInShoppingApp(affiliateUrl: string, productUrl: string, stor
   const userAgent = navigator.userAgent
   const isAndroid = /Android/i.test(userAgent)
   const isIOS = /iPhone|iPad|iPod/i.test(userAgent) || (/Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1)
-
-  if (isIOS) {
-    window.location.href = affiliateUrl
-    return
-  }
-
   const storeKey = resolveStoreKey(storeName)
   const androidPackage = storeKey ? STORE_ANDROID_PACKAGES[storeKey] : undefined
   const productLocation = storeKey
     ? resolveProductLocation(productUrl, storeKey) ?? resolveProductLocation(affiliateUrl, storeKey)
     : null
 
+  // Android: fire the affiliate link so its tracking cookie registers, then hand the
+  // exact product page to the installed shopping app via an Intent URI.
   if (isAndroid && androidPackage && productLocation) {
     fireAffiliate(affiliateUrl)
     const fallbackUrl = encodeURIComponent(affiliateUrl)
     window.location.href = `intent://${productLocation}#Intent;scheme=https;package=${androidPackage};S.browser_fallback_url=${fallbackUrl};end`
+    return
+  }
+
+  // iOS: the same affiliate fire, then a Universal Link opens the installed app
+  // (or Safari shows the exact product page when the app is not installed).
+  if (isIOS && productLocation) {
+    fireAffiliate(affiliateUrl)
+    window.location.href = `https://${productLocation}`
+    return
+  }
+
+  if (isIOS) {
+    fireAffiliate(affiliateUrl)
+    window.location.href = affiliateUrl
     return
   }
 

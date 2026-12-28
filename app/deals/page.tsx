@@ -82,29 +82,33 @@ export default async function DealsPage() {
         />
       </div>
 
-      {groups.map((group) => (
-        <section key={group.id} aria-label={group.title} className="space-y-3">
-          <DealBanner
-            tone={group.tone}
-            icon={group.icon}
-            kicker={group.kicker}
-            title={group.title}
-            highlight={group.highlight}
-            cta={group.cta}
-            href={group.href}
-            badge={group.badge}
-          />
-          {group.products.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3 px-4">
-              {group.products.map((product) => (
-                <ProductCard key={`${group.id}-${product.id}`} product={product} />
-              ))}
-            </div>
-          ) : (
-            <SectionEmpty hint="New deals are being verified for this collection — check back shortly." />
-          )}
-        </section>
-      ))}
+      {groups.map((group, index) => {
+        const promo = banners.deals[index]
+        return (
+          <section key={group.id} aria-label={promo?.title || group.title} className="space-y-3">
+            <DealBanner
+              tone={promo?.theme ?? group.tone}
+              icon={group.icon}
+              kicker={promo?.kicker || group.kicker}
+              title={promo?.title || group.title}
+              highlight={promo?.highlight || group.highlight}
+              cta={promo?.cta || group.cta}
+              href={promo?.href || group.href}
+              badge={promo?.offer || group.badge}
+              image={promo?.image}
+            />
+            {group.products.length > 0 ? (
+              <div className="grid grid-cols-2 gap-3 px-4">
+                {group.products.map((product) => (
+                  <ProductCard key={`${group.id}-${product.id}`} product={product} />
+                ))}
+              </div>
+            ) : (
+              <SectionEmpty hint="New deals are being verified for this collection — check back shortly." />
+            )}
+          </section>
+        )
+      })}
 
       <section aria-label="Set a price alert" className="px-4">
         <div className="flex items-center gap-3 rounded-[1.75rem] border border-line/70 bg-card p-4 shadow-sm shadow-ink/5">

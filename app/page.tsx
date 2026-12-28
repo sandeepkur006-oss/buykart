@@ -1,4 +1,4 @@
-import { getBanners, getProducts } from '@/lib/data'
+import { getBanners, getPartnerStores, getProducts } from '@/lib/data'
 import { HOME_SECTIONS } from '@/lib/content'
 import { DealBanner } from '@/components/deals/deal-banner'
 import { CashbackVault } from '@/components/home/cashback-vault'
@@ -21,7 +21,7 @@ const SECTION_ICONS: Record<string, 'flame' | 'gift' | 'trend'> = {
 }
 
 export default async function HomePage() {
-  const [products, banners] = await Promise.all([getProducts(), getBanners()])
+  const [products, banners, partnerStores] = await Promise.all([getProducts(), getBanners(), getPartnerStores()])
 
   const taggedHot = products.filter((product) => product.tags.includes('hot'))
   const hotDealsList = (taggedHot.length > 0 ? taggedHot : products)
@@ -38,7 +38,7 @@ export default async function HomePage() {
         </div>
         <MegaHero banner={banners.hero[0]} />
         <CategoryScroller />
-        <CashbackVault />
+        <CashbackVault stores={partnerStores} />
       </div>
 
       <section aria-label="Hot Deals" className="space-y-3">
@@ -52,6 +52,7 @@ export default async function HomePage() {
             cta={hotPromo.cta}
             href={hotPromo.href}
             badge={hotPromo.offer}
+            image={hotPromo.image}
           />
         )}
         <SectionHeading
@@ -89,6 +90,7 @@ export default async function HomePage() {
                 cta={promo.cta}
                 href={promo.href}
                 badge={promo.offer}
+                image={promo.image}
               />
             )}
             <SectionHeading title={section.title} subtitle={section.subtitle} href={section.href} />

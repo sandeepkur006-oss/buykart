@@ -18,45 +18,54 @@ const fraunces = Fraunces({
 
 export const revalidate = 300
 
-export const metadata: Metadata = {
-  title: {
-    default: 'Buykart — Compare Smarter, Save Bigger!',
-    template: '%s | Buykart',
-  },
-  description:
-    'Compare prices across Amazon, Flipkart, Myntra, Meesho, Ajio, Croma, Tata CLiQ and Shopsy, spot fake discounts and earn real cashback on every order. Compare Smarter, Save Bigger!',
-  applicationName: 'Buykart',
-  manifest: '/manifest.webmanifest',
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: 'black-translucent',
-    title: 'Buykart',
-  },
-  formatDetection: { telephone: false },
-  other: {
-    'mobile-web-app-capable': 'yes',
-  },
-  icons: {
-    icon: [
-      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-    ],
-    apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
-    shortcut: [{ url: '/favicon.png', sizes: '32x32', type: 'image/png' }],
-  },
-  openGraph: {
-    title: 'Buykart — Compare Smarter, Save Bigger!',
-    description:
-      'Compare prices across 12 shopping apps, catch fake discounts and earn real cashback. Compare Smarter, Save Bigger!',
-    siteName: 'Buykart',
-    type: 'website',
-    locale: 'en_IN',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Buykart — Compare Smarter, Save Bigger!',
-    description: 'Compare prices across 12 shopping apps, catch fake discounts and earn real cashback.',
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getAppSettings()
+  const { appName, tagline, logoUrl } = settings
+  const title = `${appName} — ${tagline}`
+  const description = `Compare prices across Amazon, Flipkart, Myntra, Meesho, Ajio, Croma, Tata CLiQ and Shopsy, spot fake discounts and earn real cashback on every order. ${tagline}`
+
+  return {
+    title: {
+      default: title,
+      template: `%s | ${appName}`,
+    },
+    description,
+    applicationName: appName,
+    manifest: '/manifest.webmanifest',
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: 'black-translucent',
+      title: appName,
+    },
+    formatDetection: { telephone: false },
+    other: {
+      'mobile-web-app-capable': 'yes',
+      // Cuelinks affiliate channel verification
+      'cuelinks-verification': 'VERIFY-CL-XQ1HFLLS',
+    },
+    icons: {
+      icon: [
+        { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+      ],
+      apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
+      shortcut: [{ url: '/favicon.png', sizes: '32x32', type: 'image/png' }],
+    },
+    openGraph: {
+      title,
+      description,
+      siteName: appName,
+      type: 'website',
+      locale: 'en_IN',
+      images: [{ url: logoUrl }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [logoUrl],
+    },
+  }
 }
 
 export const viewport: Viewport = {

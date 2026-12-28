@@ -78,7 +78,13 @@ export function ProfileClient({
   const { data: withdrawals = [], mutate: refreshWithdrawals } = useSWR<WithdrawalRecord[]>(
     user ? ['buykart:withdrawals', user.id] : null,
     fetchWithdrawals,
-    { revalidateOnFocus: true, dedupingInterval: 5000 },
+    {
+      revalidateOnFocus: true,
+      dedupingInterval: 5000,
+      // Keep polling while the Admin Panel still has to approve or pay out a request.
+      refreshInterval: (latest) =>
+        latest?.some((record) => record.status === 'processing' || record.status === 'approved') ? 15000 : 0,
+    },
   )
 
   const pendingClickouts = meta.clickouts.filter((clickout) => clickout.status === 'pending')
@@ -158,7 +164,7 @@ export function ProfileClient({
           </div>
         </section>
 
-        <SettingsSection />
+        <SettingsSection cashbackSettings={cashbackSettings} />
       </div>
     )
   }
@@ -384,7 +390,7 @@ export function ProfileClient({
         </div>
       </section>
 
-      <SettingsSection />
+      <SettingsSection cashbackSettings={cashbackSettings} />
 
       <button
         type="button"

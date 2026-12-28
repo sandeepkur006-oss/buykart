@@ -68,7 +68,7 @@ export function ProductDetail({
 
   const handleBuy = (offer: StoreOffer) => {
     if (!user) {
-      openLogin()
+      openLogin('Create your free Buykart account to earn cashback on this order and track it in your wallet!')
       return
     }
     openInShoppingApp(offer.url, offer.url, STORES[offer.store].name)
@@ -94,7 +94,7 @@ export function ProductDetail({
 
   const handleAlertClick = () => {
     if (!user) {
-      openLogin()
+      openLogin('Create your free Buykart account to set a price alert and get notified the moment it drops!')
       return
     }
     setAlertOpen(true)
@@ -261,9 +261,9 @@ export function ProductDetail({
             <div className="min-w-0 flex-1">
               <p className="truncate text-base font-extrabold text-background">{bestStore.name}</p>
               <p className="mt-0.5 text-[11px] font-medium leading-snug text-slate-soft">
-                {product.cashback > 0
-                  ? `${formatINR(product.price)} + ${formatINR(product.cashback)} extra cashback`
-                  : `${formatINR(product.price)} + extra cashback`}
+                {product.estimatedCashback > 0
+                  ? `${formatINR(product.price)} +${formatINR(product.estimatedCashback)} Cashback`
+                  : `${formatINR(product.price)} + Extra Cashback`}
               </p>
             </div>
             <div className="shrink-0 text-right">
@@ -390,7 +390,7 @@ export function ProductDetail({
                   <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/70 pt-3">
                     <div className="min-w-0">
                       <p className="truncate text-[11px] font-extrabold text-amber">
-                        {offer.cashback > 0 ? `+ ${formatINR(offer.cashback)} Buykart cashback` : 'Extra Cashback'}
+                        {offer.cashback > 0 ? `+${formatINR(offer.cashback)} Cashback` : 'Extra Cashback'}
                       </p>
                       {offer.cashback > 0 && (
                         <p className="mt-0.5 text-[10px] font-medium text-muted-foreground">

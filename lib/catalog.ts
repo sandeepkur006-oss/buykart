@@ -94,6 +94,7 @@ export interface StorePriceRow {
   mrp?: unknown
   cashback_amount?: unknown
   cashback_rate?: unknown
+  estimated_cashback?: unknown
   affiliate_url?: unknown
   in_stock?: unknown
 }
@@ -174,7 +175,13 @@ function validHttpUrl(raw: unknown): string {
   return /^https?:\/\//i.test(value) ? value : ''
 }
 
-function computeCashback(price: number, cashbackAmount: number, cashbackRate: number) {
+function computeCashback(
+  price: number,
+  estimatedCashback: number,
+  cashbackAmount: number,
+  cashbackRate: number,
+) {
+  if (Number.isFinite(estimatedCashback) && estimatedCashback > 0) return Math.round(estimatedCashback)
   if (Number.isFinite(cashbackAmount) && cashbackAmount > 0) return Math.round(cashbackAmount)
   if (Number.isFinite(cashbackRate) && cashbackRate > 0) return Math.round((price * cashbackRate) / 100)
   return 0
@@ -201,6 +208,7 @@ function buildOffer({
   store,
   price,
   mrp,
+  estimatedCashback = NaN,
   cashbackAmount,
   cashbackRate,
   url,
@@ -209,6 +217,7 @@ function buildOffer({
   store: StoreId
   price: number
   mrp: number
+  estimatedCashback?: number
   cashbackAmount: number
   cashbackRate: number
   url: string
@@ -216,7 +225,7 @@ function buildOffer({
 }): StoreOffer {
   const effectiveMrp = mrp > price ? mrp : price
   const discountPercent = effectiveMrp > 0 ? Math.round(((effectiveMrp - price) / effectiveMrp) * 100) : 0
-  const cashback = computeCashback(price, cashbackAmount, cashbackRate)
+  const cashback = computeCashback(price, estimatedCashback, cashbackAmount, cashbackRate)
   return {
     store,
     price,
@@ -273,6 +282,7 @@ export function buildProductFromSupabaseRow(
       store: baseStore,
       price,
       mrp,
+      estimatedCashback: num(row.estimated_cashback),
       cashbackAmount: num(row.cashback_amount),
       cashbackRate: num(row.cashback_rate),
       url: baseUrl,
@@ -294,6 +304,7 @@ export function buildProductFromSupabaseRow(
       store,
       price: storePrice,
       mrp: num(priceRow.mrp) || mrp,
+      estimatedCashback: num(priceRow.estimated_cashback),
       cashbackAmount: num(priceRow.cashback_amount),
       cashbackRate: num(priceRow.cashback_rate),
       url: rowUrl,
@@ -333,6 +344,7 @@ export function buildProductFromSupabaseRow(
     offers,
     bestOffer,
     cashback: bestOffer.cashback,
+    estimatedCashback: bestOffer.cashback,
     netPrice: bestOffer.price - bestOffer.cashback,
     mood,
     dealScore,

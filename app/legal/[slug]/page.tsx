@@ -2,11 +2,10 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
-import { LEGAL_DOCUMENTS, LEGAL_SLUGS } from '@/lib/legal'
+import { getCashbackSettings } from '@/lib/data'
+import { LEGAL_DOCUMENTS, resolveLegalDocument } from '@/lib/legal'
 
-export function generateStaticParams() {
-  return LEGAL_SLUGS.map((slug) => ({ slug }))
-}
+export const revalidate = 300
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
@@ -16,7 +15,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function LegalPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const doc = LEGAL_DOCUMENTS[slug]
+  const [settings] = await Promise.all([getCashbackSettings()])
+  const doc = resolveLegalDocument(slug, settings)
   if (!doc) notFound()
 
   return (
