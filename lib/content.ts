@@ -1,5 +1,38 @@
-import type { Audience, AppSettings, CashbackSettings, Category, SocialLink } from './types'
+import type { Audience, AppSettings, CashbackSettings, Category, HeroBanner, PromoBanner, SocialLink } from './types'
 import { STORES, type StoreId } from './stores'
+
+export const HERO_BANNERS: HeroBanner[] = [
+  {
+    id: 'hero-fashion',
+    title: 'Mega Fashion Loot',
+    subtitle: 'Top brands, up to 70% OFF + extra cashback on every order.',
+    badge: 'Trending Now',
+    cta: 'Shop Fashion',
+    image: '/banners/hero-fashion.jpg',
+    href: '/search?cat=Fashion',
+    source: 'curated',
+  },
+  {
+    id: 'hero-mobiles',
+    title: 'Flagship Smartphones',
+    subtitle: 'Lowest price guaranteed across 6 shopping apps — compare before you buy.',
+    badge: 'Price Drop Live',
+    cta: 'Compare Mobiles',
+    image: '/banners/hero-mobiles.jpg',
+    href: '/search?cat=Mobiles',
+    source: 'curated',
+  },
+  {
+    id: 'hero-beauty',
+    title: 'Beauty & Essentials',
+    subtitle: 'Daily steals with real cashback credited to your Buykart wallet.',
+    badge: 'Fresh Steals',
+    cta: 'Explore Beauty',
+    image: '/banners/hero-beauty.jpg',
+    href: '/search?cat=Beauty',
+    source: 'curated',
+  },
+]
 
 export const CATEGORY_TILES: { id: string; label: string; image: string; href: string }[] = [
   { id: 'electronics', label: 'Electronics', image: '/categories/electronics.png', href: '/search?cat=Electronics' },
@@ -9,6 +42,82 @@ export const CATEGORY_TILES: { id: string; label: string; image: string; href: s
   { id: 'mobiles', label: 'Mobiles', image: '/categories/mobiles.png', href: '/search?cat=Mobiles' },
   { id: 'home', label: 'Home', image: '/categories/home.png', href: '/search?cat=Home%20%26%20Kitchen' },
 ]
+
+/** Wide promo banner shown above each Home section; overridable from Supabase `banners`. */
+export const SECTION_PROMOS: Record<string, PromoBanner> = {
+  hot: {
+    id: 'section-hot',
+    kicker: 'Aaj Ke Dhamaka',
+    title: 'Best Deals Curated For You',
+    highlight: 'Lowest prices across 8 apps + real cashback',
+    subtitle: 'Ranked by Buykart Deal Score, not just discount tags',
+    cta: 'Shop Hot Deals',
+    href: '/deals',
+    theme: 'emerald',
+    offer: 'TOP RATED',
+    source: 'curated',
+  },
+  mobiles: {
+    id: 'section-mobiles',
+    kicker: 'Flagship Week',
+    title: 'Smartphones At Their Lowest Price',
+    highlight: 'Price-drop verified across 6 shopping apps',
+    subtitle: 'Compare every store before you buy',
+    cta: 'Compare Mobiles',
+    href: '/search?cat=Mobiles',
+    theme: 'midnight',
+    offer: 'LOWEST',
+    source: 'curated',
+  },
+  electronics: {
+    id: 'section-electronics',
+    kicker: 'Gadget Fest',
+    title: 'Audio, Wearables & Laptop Loot',
+    highlight: 'Up to 60% OFF + extra cashback',
+    subtitle: 'Earbuds, smartwatches and more at verified lows',
+    cta: 'Shop Electronics',
+    href: '/search?cat=Electronics',
+    theme: 'emerald',
+    offer: '-60%',
+    source: 'curated',
+  },
+  fashion: {
+    id: 'section-fashion',
+    kicker: 'Fashion Fest',
+    title: 'Mega Fashion & Lifestyle Loot',
+    highlight: 'Up to 70% OFF + extra cashback',
+    subtitle: 'Myntra, Ajio, Meesho & more in one place',
+    cta: 'Shop Fashion',
+    href: '/search?cat=Fashion',
+    theme: 'festive',
+    offer: '-70%',
+    source: 'curated',
+  },
+  beauty: {
+    id: 'section-beauty',
+    kicker: 'Daily Steals',
+    title: 'Beauty & Essentials Bonanza',
+    highlight: 'Fresh deals every day + real cashback',
+    subtitle: 'Nykaa, Mamaearth, Shyaway & more',
+    cta: 'Explore Beauty',
+    href: '/search?cat=Beauty',
+    theme: 'midnight',
+    offer: '+12%',
+    source: 'curated',
+  },
+  home: {
+    id: 'section-home',
+    kicker: 'Ghar Special',
+    title: 'Smart Picks For Every Indian Home',
+    highlight: 'Kitchen, bedding & appliances from ₹199',
+    subtitle: 'Compare prices across Amazon, Flipkart & Croma',
+    cta: 'Shop Home & Kitchen',
+    href: '/search?cat=Home%20%26%20Kitchen',
+    theme: 'emerald',
+    offer: '₹199+',
+    source: 'curated',
+  },
+}
 
 export const HOW_IT_WORKS = [
   {

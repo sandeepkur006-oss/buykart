@@ -4,12 +4,22 @@ import { DealBanner } from '@/components/deals/deal-banner'
 import { CashbackVault } from '@/components/home/cashback-vault'
 import { CategoryScroller } from '@/components/home/category-scroller'
 import { MegaHero } from '@/components/home/mega-hero'
+import { HotDealsBanner } from '@/components/home/hot-deals-banner'
 import { SectionEmpty } from '@/components/home/section-empty'
 import { ProductCard } from '@/components/product-card'
 import { SearchForm } from '@/components/search-form'
 import { SectionHeading } from '@/components/section-heading'
 
 export const revalidate = 300
+
+const SECTION_ICONS: Record<string, 'flame' | 'gift' | 'trend'> = {
+  hot: 'flame',
+  mobiles: 'trend',
+  electronics: 'trend',
+  fashion: 'gift',
+  beauty: 'gift',
+  home: 'gift',
+}
 
 export default async function HomePage() {
   const [products, banners, partnerStores] = await Promise.all([getProducts(), getBanners(), getPartnerStores()])
@@ -33,7 +43,7 @@ export default async function HomePage() {
       </div>
 
       <section aria-label="Hot Deals" className="space-y-3">
-        {hotPromo && <DealBanner banner={hotPromo} />}
+        {hotPromo && <HotDealsBanner banner={hotPromo} />}
         <SectionHeading
           title="Hot Deals"
           subtitle="Handpicked price drops with verified deal scores"
@@ -59,7 +69,19 @@ export default async function HomePage() {
 
         return (
           <section key={section.id} aria-label={section.title} className="space-y-3">
-            {promo && <DealBanner banner={promo} />}
+            {promo && (
+              <DealBanner
+                tone={promo.theme}
+                icon={SECTION_ICONS[section.id] ?? 'flame'}
+                kicker={promo.kicker}
+                title={promo.title}
+                highlight={promo.highlight}
+                cta={promo.cta}
+                href={promo.href}
+                badge={promo.offer}
+                image={promo.image}
+              />
+            )}
             <SectionHeading title={section.title} subtitle={section.subtitle} href={section.href} />
             {items.length > 0 ? (
               <div className="grid grid-cols-2 gap-3 px-4">

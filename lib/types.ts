@@ -54,22 +54,30 @@ export interface Product {
 
 export interface HeroBanner {
   id: string
-  /** Empty when the Admin Panel left a placeholder title; the artwork is then shown alone. */
   title: string
   subtitle: string
+  badge: string
+  cta: string
   image: string
   href: string
-  source: 'supabase'
+  source: 'curated' | 'supabase'
 }
+
+export type PromoTheme = 'emerald' | 'midnight' | 'festive'
 
 export interface PromoBanner {
   id: string
+  kicker: string
   title: string
+  highlight: string
   subtitle: string
+  cta: string
   href: string
-  /** Admin-uploaded artwork from Supabase `banners`. */
-  image: string
-  source: 'supabase'
+  theme: PromoTheme
+  offer: string
+  /** Admin-uploaded artwork; when present it replaces the gradient background. */
+  image?: string
+  source: 'curated' | 'supabase'
 }
 
 export interface SocialLink {
