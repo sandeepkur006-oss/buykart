@@ -12,9 +12,11 @@ export function Footer() {
 
   return (
     <footer className="mt-10 px-6 pt-8 text-center">
-      <p className="text-balance font-serif text-[34px] font-bold leading-[1.08] tracking-tight text-slate-soft">
-        {tagline}
-      </p>
+      {tagline && (
+        <p className="text-balance font-serif text-[34px] font-bold leading-[1.08] tracking-tight text-slate-soft">
+          {tagline}
+        </p>
+      )}
 
       <div className="mt-5 flex items-center justify-center gap-2">
         <span className="text-[13px] font-medium text-muted-foreground">Powered by</span>

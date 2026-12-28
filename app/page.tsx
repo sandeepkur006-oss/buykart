@@ -11,15 +11,6 @@ import { SectionHeading } from '@/components/section-heading'
 
 export const revalidate = 300
 
-const SECTION_ICONS: Record<string, 'flame' | 'gift' | 'trend'> = {
-  hot: 'flame',
-  mobiles: 'trend',
-  electronics: 'trend',
-  fashion: 'gift',
-  beauty: 'gift',
-  home: 'gift',
-}
-
 export default async function HomePage() {
   const [products, banners, partnerStores] = await Promise.all([getProducts(), getBanners(), getPartnerStores()])
 
@@ -36,25 +27,13 @@ export default async function HomePage() {
         <div className="px-4">
           <SearchForm />
         </div>
-        <MegaHero banner={banners.hero[0]} />
+        <MegaHero banners={banners.hero} />
         <CategoryScroller />
         <CashbackVault stores={partnerStores} />
       </div>
 
       <section aria-label="Hot Deals" className="space-y-3">
-        {hotPromo && (
-          <DealBanner
-            tone={hotPromo.theme}
-            icon={SECTION_ICONS.hot}
-            kicker={hotPromo.kicker}
-            title={hotPromo.title}
-            highlight={hotPromo.highlight}
-            cta={hotPromo.cta}
-            href={hotPromo.href}
-            badge={hotPromo.offer}
-            image={hotPromo.image}
-          />
-        )}
+        {hotPromo && <DealBanner banner={hotPromo} />}
         <SectionHeading
           title="Hot Deals"
           subtitle="Handpicked price drops with verified deal scores"
@@ -80,19 +59,7 @@ export default async function HomePage() {
 
         return (
           <section key={section.id} aria-label={section.title} className="space-y-3">
-            {promo && (
-              <DealBanner
-                tone={promo.theme}
-                icon={SECTION_ICONS[section.id] ?? 'flame'}
-                kicker={promo.kicker}
-                title={promo.title}
-                highlight={promo.highlight}
-                cta={promo.cta}
-                href={promo.href}
-                badge={promo.offer}
-                image={promo.image}
-              />
-            )}
+            {promo && <DealBanner banner={promo} />}
             <SectionHeading title={section.title} subtitle={section.subtitle} href={section.href} />
             {items.length > 0 ? (
               <div className="grid grid-cols-2 gap-3 px-4">

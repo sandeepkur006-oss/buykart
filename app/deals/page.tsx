@@ -6,6 +6,7 @@ import { DealBanner } from '@/components/deals/deal-banner'
 import { HowCashbackWorks } from '@/components/deals/how-cashback-works'
 import { MegaHero } from '@/components/home/mega-hero'
 import { SectionEmpty } from '@/components/home/section-empty'
+import { SectionHeading } from '@/components/section-heading'
 import { ProductCard } from '@/components/product-card'
 import { SearchForm } from '@/components/search-form'
 
@@ -75,7 +76,7 @@ export default async function DealsPage() {
         <div className="px-4">
           <SearchForm placeholder="Search any product to compare prices" />
         </div>
-        <MegaHero banner={banners.hero[0]} />
+        <MegaHero banners={banners.hero} />
         <HowCashbackWorks
           percentage={cashbackSettings.userCashbackPercentage}
           minOrder={cashbackSettings.minOrderForCashback}
@@ -86,17 +87,11 @@ export default async function DealsPage() {
         const adminBanner = banners.deals.length > 0 ? banners.deals[index % banners.deals.length] : null
         return (
         <section key={group.id} aria-label={group.title} className="space-y-3">
-          <DealBanner
-            tone={group.tone}
-            icon={group.icon}
-            kicker={group.kicker}
-            title={adminBanner ? adminBanner.title : group.title}
-            highlight={group.highlight}
-            cta={group.cta}
-            href={adminBanner ? adminBanner.href : group.href}
-            badge={group.badge}
-            image={adminBanner?.image}
-          />
+          {adminBanner ? (
+            <DealBanner banner={adminBanner} />
+          ) : (
+            <SectionHeading title={group.title} subtitle={group.highlight} href={group.href} actionLabel={group.cta} />
+          )}
           {group.products.length > 0 ? (
             <div className="grid grid-cols-2 gap-3 px-4">
               {group.products.map((product) => (

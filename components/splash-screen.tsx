@@ -46,14 +46,16 @@ export function SplashScreen() {
               {settings.appName}
               <span className="text-brand">.</span>
             </motion.h1>
-            <motion.p
-              className="mt-4 text-balance text-center text-[15px] font-semibold leading-snug text-slate-soft"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.72, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            >
-              {settings.tagline}
-            </motion.p>
+            {settings.tagline && (
+              <motion.p
+                className="mt-4 text-balance text-center text-[15px] font-semibold leading-snug text-slate-soft"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 1.72, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {settings.tagline}
+              </motion.p>
+            )}
           </div>
 
           <div className="absolute inset-x-0 bottom-[calc(2.5rem+env(safe-area-inset-bottom))] flex flex-col items-center gap-3">

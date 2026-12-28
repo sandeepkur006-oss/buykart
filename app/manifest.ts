@@ -1,12 +1,14 @@
 import type { MetadataRoute } from 'next'
 
-export default function manifest(): MetadataRoute.Manifest {
+import { getAppSettings } from '@/lib/data'
+
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const { appName, tagline } = await getAppSettings()
   return {
     id: '/',
-    name: 'Buykart — Compare Smarter, Save Bigger!',
-    short_name: 'Buykart',
-    description:
-      'Compare prices across Amazon, Flipkart, Myntra, Meesho, Ajio, Croma, Tata CLiQ, Shopsy and more. Earn real cashback on every order — Compare Smarter, Save Bigger!',
+    name: tagline ? `${appName} — ${tagline}` : appName,
+    short_name: appName,
+    description: `Compare prices across Amazon, Flipkart, Myntra, Meesho, Ajio, Croma, Tata CLiQ, Shopsy and more. Earn real cashback on every order.${tagline ? ` ${tagline}` : ''}`,
     start_url: '/',
     scope: '/',
     display: 'standalone',
