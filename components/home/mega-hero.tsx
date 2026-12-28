@@ -1,26 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { ArrowRight, Sparkles } from 'lucide-react'
 import type { HeroBanner } from '@/lib/types'
 
-const ROTATE_MS = 5000
-
-/** Top Mega Hero: curated Buykart banners, replaced by Admin Panel hero banners when present. */
-export function MegaHero({ banners }: { banners: HeroBanner[] }) {
-  const [index, setIndex] = useState(0)
-  const count = banners.length
-
-  useEffect(() => {
-    if (count < 2) return
-    const timer = window.setInterval(() => setIndex((current) => (current + 1) % count), ROTATE_MS)
-    return () => window.clearInterval(timer)
-  }, [count])
-
-  if (count === 0) return null
-  const banner = banners[index % count]
+/** Top Mega Hero: one large banner — the first curated Buykart banner, or the Admin Panel hero banner when present. */
+export function MegaHero({ banner }: { banner?: HeroBanner }) {
+  if (!banner) return null
   const isCurated = banner.source === 'curated'
   const hasText = isCurated || Boolean(banner.title)
 
@@ -38,7 +25,6 @@ export function MegaHero({ banners }: { banners: HeroBanner[] }) {
           className="relative block aspect-[16/10] min-h-[300px] w-full"
         >
           <img
-            key={banner.id}
             src={banner.image}
             alt={banner.title}
             draggable={false}
@@ -83,21 +69,6 @@ export function MegaHero({ banners }: { banners: HeroBanner[] }) {
             </div>
           )}
         </Link>
-
-        {count > 1 && (
-          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
-            {banners.map((item, dot) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-label={`Show banner ${dot + 1}`}
-                aria-current={dot === index}
-                onClick={() => setIndex(dot)}
-                className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-5 bg-background' : 'w-1.5 bg-background/50'}`}
-              />
-            ))}
-          </div>
-        )}
       </motion.div>
     </section>
   )

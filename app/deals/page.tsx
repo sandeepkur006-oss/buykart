@@ -75,7 +75,7 @@ export default async function DealsPage() {
         <div className="px-4">
           <SearchForm placeholder="Search any product to compare prices" />
         </div>
-        <MegaHero banners={banners.hero} />
+        <MegaHero banner={banners.hero[0]} />
         <HowCashbackWorks
           percentage={cashbackSettings.userCashbackPercentage}
           minOrder={cashbackSettings.minOrderForCashback}

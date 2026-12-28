@@ -37,7 +37,7 @@ export default async function HomePage() {
         <div className="px-4">
           <SearchForm />
         </div>
-        <MegaHero banners={banners.hero} />
+        <MegaHero banner={banners.hero[0]} />
         <CategoryScroller />
         <CashbackVault stores={partnerStores} />
       </div>
