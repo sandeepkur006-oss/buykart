@@ -10,7 +10,7 @@ import { ProductCard } from '@/components/product-card'
 import { SearchForm } from '@/components/search-form'
 import { SectionHeading } from '@/components/section-heading'
 
-export const revalidate = 300
+export const revalidate = 30
 
 const SECTION_ICONS: Record<string, 'flame' | 'gift' | 'trend'> = {
   hot: 'flame',

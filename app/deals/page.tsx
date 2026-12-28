@@ -9,7 +9,7 @@ import { SectionEmpty } from '@/components/home/section-empty'
 import { ProductCard } from '@/components/product-card'
 import { SearchForm } from '@/components/search-form'
 
-export const revalidate = 300
+export const revalidate = 30
 
 export const metadata: Metadata = {
   title: 'Hot Deals & Loot Drops',

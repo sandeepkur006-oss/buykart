@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
+import { classifyBannerSlot } from './banner-routing'
 import { getSupabaseServerClient } from './supabase/server'
 import { TABLES } from './supabase/config'
 import { buildProductFromSupabaseRow, type StorePriceRow } from './catalog'
@@ -197,15 +198,6 @@ export const getProduct = cache(async (idOrSlug: string): Promise<Product | null
   )
 })
 
-const SECTION_KEYS = ['mobiles', 'electronics', 'fashion', 'beauty', 'home'] as const
-
-function sectionKeyFor(...labels: string[]) {
-  const value = labels.join(' ').toLowerCase()
-  if (!value.trim()) return null
-  if (value.includes('home') || value.includes('kitchen')) return 'home'
-  return SECTION_KEYS.find((key) => value.includes(key)) ?? null
-}
-
 function firstImage(raw: Record<string, unknown>) {
   for (const key of ['image_url', 'banner_url', 'image', 'photo_url', 'url']) {
     const value = asString(raw[key])
@@ -246,13 +238,15 @@ const fetchBanners = unstable_cache(
         const subtitle = asString(raw.subtitle) || asString(raw.description)
         const rawLink = asString(raw.link_url) || asString(raw.target_link) || asString(raw.redirect_url)
         const href = rawLink.startsWith('/') || isWebUrl(rawLink) ? rawLink : ''
-        const type = asString(raw.banner_type).toLowerCase()
-        const placement = asString(raw.placement) + ' ' + asString(raw.position_name)
-        const categoryKey = sectionKeyFor(asString(raw.category_name), placement, type)
+        const slot = classifyBannerSlot({
+          bannerType: asString(raw.banner_type),
+          placement: asString(raw.placement),
+          positionName: asString(raw.position_name),
+          categoryName: asString(raw.category_name),
+        })
         const id = `sb-banner-${asString(raw.id, String(adminHero.length + deals.length))}`
-        const isHot = type.includes('hot') || placement.toLowerCase().includes('hot')
 
-        if (type.includes('deal') || placement.toLowerCase().includes('deal') || isHot) {
+        if (slot === 'deal' || slot === 'hot') {
           const base = SECTION_PROMOS.hot
           const promo: PromoBanner = {
             ...base,
@@ -263,15 +257,15 @@ const fetchBanners = unstable_cache(
             image: image || undefined,
             source: 'supabase',
           }
-          if (isHot && !type.includes('deal')) promos.hot = promo
+          if (slot === 'hot') promos.hot = promo
           else deals.push(promo)
           continue
         }
 
-        if (categoryKey) {
-          const base = SECTION_PROMOS[categoryKey]
+        if (slot !== 'hero') {
+          const base = SECTION_PROMOS[slot]
           if (!base) continue
-          promos[categoryKey] = {
+          promos[slot] = {
             ...base,
             id,
             title: title || base.title,
