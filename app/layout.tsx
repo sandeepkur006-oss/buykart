@@ -60,7 +60,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="en-IN" className={`${outfit.variable} ${fraunces.variable} bg-background`}>
       <head>
-        <meta name="cuelinks-verification" content="VERIFY-CL-XQ1HFLLS" />
+        <meta name="cuelinks-verification" content="VERIFY-CL-KHDVMSSC" />
       </head>
       <body className="min-h-dvh bg-shell font-sans text-foreground antialiased">
         <AppProviders settings={settings} cashback={cashback}>{children}</AppProviders>
