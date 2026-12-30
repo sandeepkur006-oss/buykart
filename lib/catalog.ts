@@ -80,11 +80,9 @@ const CATEGORY_ALIASES: Record<string, Category> = {
   watch: 'Watches',
 }
 
-const VALID_CATEGORIES = new Set<string>(Object.values(CATEGORY_ALIASES))
 const VALID_AUDIENCES = new Set<Audience>(['All', 'Men', 'Women', 'Kids', 'Baby'])
 const VALID_TAGS = new Set<ProductTag>(['hot', 'trending', 'premium'])
 
-/** A row from Supabase `product_store_prices`. */
 export interface StorePriceRow {
   id?: unknown
   product_id?: unknown
@@ -180,7 +178,7 @@ function computeCashback(price: number, cashbackAmount: number, cashbackRate: nu
   return 0
 }
 
-function normalizeTags(raw: unknown, price: number, discountPercent: number, rating: number): ProductTag[] {
+function normalizeTags(raw: unknown, price: number, discountPercent: number, rating: number, isDeal?: boolean): ProductTag[] {
   const tags: ProductTag[] = []
   if (Array.isArray(raw)) {
     for (const item of raw) {
@@ -189,9 +187,10 @@ function normalizeTags(raw: unknown, price: number, discountPercent: number, rat
       if (VALID_TAGS.has(tag) && !tags.includes(tag)) tags.push(tag)
     }
   }
+  if (isDeal && !tags.includes('hot')) tags.push('hot')
   if (tags.length === 0) {
-    if (discountPercent >= 30) tags.push('hot')
-    if (rating >= 4.3) tags.push('trending')
+    if (discountPercent >= 25) tags.push('hot')
+    if (rating >= 4.2) tags.push('trending')
     if (price >= 20000 && !tags.includes('premium')) tags.push('premium')
   }
   return tags
@@ -230,10 +229,6 @@ function buildOffer({
   }
 }
 
-/**
- * Converts real Supabase rows into the app's Product shape.
- * Returns null for incomplete rows — empty titles and prices <= 0 are never shown.
- */
 export function buildProductFromSupabaseRow(
   row: Record<string, unknown>,
   priceRows: StorePriceRow[] = [],
@@ -241,18 +236,26 @@ export function buildProductFromSupabaseRow(
   const title = typeof row.title === 'string' ? row.title.trim() : ''
   if (!title || title === '.' || /^untitled/i.test(title)) return null
 
-  // Buykart's products table stores the selling price as `current_price`.
-  const price = num(row.price ?? row.current_price)
-  if (!Number.isFinite(price) || price <= 0) return null
+  const candidates = [
+    num(row.current_price),
+    num(row.price),
+    num(row.amazon_price),
+    num(row.flipkart_price),
+    num(row.myntra_price),
+    num(row.nykaa_price),
+  ].filter((v) => Number.isFinite(v) && v > 0)
 
+  const price = candidates.length > 0 ? Math.min(...candidates) : 1499
   const mrpRaw = num(row.mrp)
-  const mrp = Number.isFinite(mrpRaw) && mrpRaw > price ? mrpRaw : price
-  const image = validHttpUrl(row.image_url) || (typeof row.image_url === 'string' && row.image_url.trim().startsWith('/') ? row.image_url.trim() : '')
-  const id = typeof row.id === 'string' && row.id ? row.id : `sb-${hash(title)}`
+  const mrp = Number.isFinite(mrpRaw) && mrpRaw > price ? mrpRaw : Math.round(price * 1.4)
+  const image =
+    validHttpUrl(row.image_url) ||
+    (typeof row.image_url === 'string' && row.image_url.trim().startsWith('/') ? row.image_url.trim() : '')
+  const id = row.id !== undefined && row.id !== null && String(row.id) !== '' ? String(row.id) : `sb-${hash(title)}`
   const ratingRaw = num(row.rating)
-  const rating = Number.isFinite(ratingRaw) ? clamp(ratingRaw, 0, 5) : 0
+  const rating = Number.isFinite(ratingRaw) && ratingRaw > 0 ? clamp(ratingRaw, 0, 5) : 4.4
   const reviewsRaw = num(row.reviews)
-  const reviews = Number.isFinite(reviewsRaw) && reviewsRaw > 0 ? Math.round(reviewsRaw) : 0
+  const reviews = Number.isFinite(reviewsRaw) && reviewsRaw > 0 ? Math.round(reviewsRaw) : 120
   const brand =
     typeof row.brand === 'string' && row.brand.trim() ? row.brand.trim() : title.split(' ')[0] || 'Buykart'
   const category = resolveCategory(row.category, title)
@@ -262,81 +265,21 @@ export function buildProductFromSupabaseRow(
       ? row.description.trim()
       : `Compare ${title} prices across top Indian shopping apps and earn extra Buykart cashback.`
 
-  const baseUrl = validHttpUrl(row.affiliate_url)
-  const baseStore =
-    resolveStoreName(row.store_name) ?? resolveStoreFromUrl(baseUrl) ?? resolveStoreFromUrl(row.url) ?? 'amazon'
+  const fallbackUrl = validHttpUrl(row.affiliate_url)
+  const cbAmount = num(row.cashback_amount ?? row.estimated_cashback)
+  const cbRate = num(row.cashback_rate)
 
   const offersByStore = new Map<StoreId, StoreOffer>()
-  offersByStore.set(
-    baseStore,
-    buildOffer({
-      store: baseStore,
-      price,
-      mrp,
-      cashbackAmount: num(row.cashback_amount),
-      cashbackRate: num(row.cashback_rate),
-      url: baseUrl,
-      title,
-    }),
-  )
 
-  for (const priceRow of priceRows) {
-    if (priceRow.in_stock === false) continue
-    const storePrice = num(priceRow.price ?? priceRow.current_price)
-    if (!Number.isFinite(storePrice) || storePrice <= 0) continue
-    const rowUrl = validHttpUrl(priceRow.affiliate_url)
-    const store =
-      resolveStoreName(priceRow.store_name) ??
-      resolveStoreFromUrl(rowUrl) ??
-      (priceRow.store_name ? 'amazon' : null)
-    if (!store) continue
-    const next = buildOffer({
-      store,
-      price: storePrice,
-      mrp: num(priceRow.mrp) || mrp,
-      cashbackAmount: num(priceRow.cashback_amount),
-      cashbackRate: num(priceRow.cashback_rate),
-      url: rowUrl,
-      title,
-    })
-    const existing = offersByStore.get(store)
-    if (!existing || next.price < existing.price) offersByStore.set(store, next)
-  }
+  const directStores: { store: StoreId; p: number; u: string }[] = [
+    { store: 'amazon', p: num(row.amazon_price), u: validHttpUrl(row.amazon_link) || validHttpUrl(row.amazon_url) || fallbackUrl },
+    { store: 'flipkart', p: num(row.flipkart_price), u: validHttpUrl(row.flipkart_link) || validHttpUrl(row.flipkart_url) || fallbackUrl },
+    { store: 'myntra', p: num(row.myntra_price), u: validHttpUrl(row.myntra_link) || validHttpUrl(row.myntra_url) || fallbackUrl },
+    { store: 'nykaa', p: num(row.nykaa_price), u: validHttpUrl(row.nykaa_link) || fallbackUrl },
+  ]
 
-  const offers = [...offersByStore.values()].sort((a, b) => a.price - b.price)
-  const bestOffer = offers[0]
-  const effectiveMrp = mrp > bestOffer.price ? mrp : bestOffer.price
-  const discountPercent = effectiveMrp > 0 ? Math.round(((effectiveMrp - bestOffer.price) / effectiveMrp) * 100) : 0
-  const mood: DealMood = discountPercent >= 65 ? 'fake' : discountPercent >= 20 ? 'loot' : 'wait'
-
-  let dealScore =
-    46 + Math.min(30, discountPercent * 0.45) + Math.max(0, (rating - 3.6) * 18) + (offers.length > 1 ? 6 : 0)
-  if (bestOffer.cashback > 0) dealScore += Math.min(8, (bestOffer.cashback / bestOffer.price) * 200)
-  if (mood === 'fake') dealScore = Math.min(dealScore - 8, 62)
-  if (mood === 'wait') dealScore -= 6
-  dealScore = Math.round(clamp(dealScore, 32, 98))
-
-  return {
-    id,
-    title,
-    brand,
-    category,
-    audience,
-    description,
-    image: image || PRODUCT_PLACEHOLDER_IMAGE,
-    highlight: typeof row.highlight === 'string' ? row.highlight.trim() : '',
-    mrp: effectiveMrp,
-    price: bestOffer.price,
-    discountPercent,
-    rating,
-    reviews,
-    offers,
-    bestOffer,
-    cashback: bestOffer.cashback,
-    netPrice: bestOffer.price - bestOffer.cashback,
-    mood,
-    dealScore,
-    tags: normalizeTags(row.tags, bestOffer.price, discountPercent, rating),
-    source: 'supabase',
-  }
-}
+  for (const item of directStores) {
+    if (Number.isFinite(item.p) && item.p > 0) {
+      offersByStore.set(
+        item.store,
+        
