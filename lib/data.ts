@@ -1,5 +1,4 @@
 import { cache } from 'react'
-import { unstable_cache } from 'next/cache'
 import { classifyBannerSlot } from './banner-routing'
 import { getSupabaseServerClient } from './supabase/server'
 import { TABLES } from './supabase/config'
@@ -43,50 +42,44 @@ function dedupeById(products: Product[]) {
   return out
 }
 
-const fetchAppSettings = unstable_cache(
-  async (): Promise<AppSettings> => {
-    try {
-      const supabase = getSupabaseServerClient()
-      const { data, error } = await supabase
-        .from(TABLES.settings)
-        .select('*')
-        .order('id', { ascending: true })
-        .limit(1)
+export const getAppSettings = cache(async (): Promise<AppSettings> => {
+  try {
+    const supabase = getSupabaseServerClient()
+    const { data, error } = await supabase
+      .from(TABLES.settings)
+      .select('*')
+      .order('id', { ascending: true })
+      .limit(1)
 
-      if (error || !data || data.length === 0) return DEFAULT_SETTINGS
+    if (error || !data || data.length === 0) return DEFAULT_SETTINGS
 
-      const row = data[0] as Record<string, unknown>
-      const socialUrls: Record<string, string> = {
-        Facebook: asString(row.facebook_url),
-        Instagram: asString(row.instagram_url),
-        Telegram: asString(row.telegram_url),
-        X: asString(row.twitter_url),
-        LinkedIn: asString(row.linkedin_url),
-        YouTube: asString(row.youtube_url),
-      }
-      const socials = DEFAULT_SOCIALS.filter((social) => isWebUrl(socialUrls[social.name] ?? '')).map((social) => ({
-        ...social,
-        href: socialUrls[social.name],
-      }))
-
-      return {
-        appName: asString(row.app_name, DEFAULT_SETTINGS.appName),
-        logoUrl: asString(row.app_logo_url) || asString(row.logo_url, DEFAULT_SETTINGS.logoUrl),
-        tagline: asString(row.app_tagline) || asString(row.tagline, DEFAULT_SETTINGS.tagline),
-        minOrderForCashback: asPositiveNumber(row.min_order_for_cashback, DEFAULT_SETTINGS.minOrderForCashback),
-        userCashbackPercentage: asPositiveNumber(row.user_cashback_percentage, DEFAULT_SETTINGS.userCashbackPercentage),
-        minWithdrawalAmount: asPositiveNumber(row.min_withdrawal_amount, DEFAULT_SETTINGS.minWithdrawalAmount),
-        socials,
-      }
-    } catch {
-      return DEFAULT_SETTINGS
+    const row = data[0] as Record<string, unknown>
+    const socialUrls: Record<string, string> = {
+      Facebook: asString(row.facebook_url),
+      Instagram: asString(row.instagram_url),
+      Telegram: asString(row.telegram_url),
+      X: asString(row.twitter_url),
+      LinkedIn: asString(row.linkedin_url),
+      YouTube: asString(row.youtube_url),
     }
-  },
-  ['buykart:app-settings-v2'],
-  { revalidate: 10, tags: ['buykart:settings'] },
-)
+    const socials = DEFAULT_SOCIALS.filter((social) => isWebUrl(socialUrls[social.name] ?? '')).map((social) => ({
+      ...social,
+      href: socialUrls[social.name],
+    }))
 
-export const getAppSettings = cache(fetchAppSettings)
+    return {
+      appName: asString(row.app_name, DEFAULT_SETTINGS.appName),
+      logoUrl: asString(row.app_logo_url) || asString(row.logo_url, DEFAULT_SETTINGS.logoUrl),
+      tagline: asString(row.app_tagline) || asString(row.tagline, DEFAULT_SETTINGS.tagline),
+      minOrderForCashback: asPositiveNumber(row.min_order_for_cashback, DEFAULT_SETTINGS.minOrderForCashback),
+      userCashbackPercentage: asPositiveNumber(row.user_cashback_percentage, DEFAULT_SETTINGS.userCashbackPercentage),
+      minWithdrawalAmount: asPositiveNumber(row.min_withdrawal_amount, DEFAULT_SETTINGS.minWithdrawalAmount),
+      socials,
+    }
+  } catch {
+    return DEFAULT_SETTINGS
+  }
+})
 
 function toCashbackSettings(row: Record<string, unknown>): CashbackSettings {
   return {
@@ -105,72 +98,60 @@ function toCashbackSettings(row: Record<string, unknown>): CashbackSettings {
   }
 }
 
-const fetchCashbackSettings = unstable_cache(
-  async (): Promise<CashbackSettings> => {
-    try {
-      const supabase = getSupabaseServerClient()
-      const { data, error } = await supabase
-        .from(TABLES.cashbackSettings)
-        .select('*')
-        .order('id', { ascending: true })
-        .limit(1)
-      if (!error && data && data.length > 0) return toCashbackSettings(data[0] as Record<string, unknown>)
+export const getCashbackSettings = cache(async (): Promise<CashbackSettings> => {
+  try {
+    const supabase = getSupabaseServerClient()
+    const { data, error } = await supabase
+      .from(TABLES.cashbackSettings)
+      .select('*')
+      .order('id', { ascending: true })
+      .limit(1)
+    if (!error && data && data.length > 0) return toCashbackSettings(data[0] as Record<string, unknown>)
 
-      const { data: settingsRows, error: settingsError } = await supabase
-        .from(TABLES.settings)
-        .select('*')
-        .order('id', { ascending: true })
-        .limit(1)
-      if (settingsError || !settingsRows || settingsRows.length === 0) return DEFAULT_CASHBACK_SETTINGS
+    const { data: settingsRows, error: settingsError } = await supabase
+      .from(TABLES.settings)
+      .select('*')
+      .order('id', { ascending: true })
+      .limit(1)
+    if (settingsError || !settingsRows || settingsRows.length === 0) return DEFAULT_CASHBACK_SETTINGS
 
-      return toCashbackSettings(settingsRows[0] as Record<string, unknown>)
-    } catch {
-      return DEFAULT_CASHBACK_SETTINGS
-    }
-  },
-  ['buykart:cashback-settings-v2'],
-  { revalidate: 10, tags: ['buykart:cashback'] },
-)
+    return toCashbackSettings(settingsRows[0] as Record<string, unknown>)
+  } catch {
+    return DEFAULT_CASHBACK_SETTINGS
+  }
+})
 
-export const getCashbackSettings = cache(fetchCashbackSettings)
+export const getSupabaseProducts = cache(async (): Promise<Product[]> => {
+  try {
+    const supabase = getSupabaseServerClient()
+    const [productsResult, pricesResult] = await Promise.all([
+      supabase.from(TABLES.products).select('*').order('created_at', { ascending: false }).limit(120),
+      supabase.from(TABLES.prices).select('*').limit(1000),
+    ])
 
-const fetchSupabaseProducts = unstable_cache(
-  async (): Promise<Product[]> => {
-    try {
-      const supabase = getSupabaseServerClient()
-      const [productsResult, pricesResult] = await Promise.all([
-        supabase.from(TABLES.products).select('*').order('created_at', { ascending: false }).limit(120),
-        supabase.from(TABLES.prices).select('*').limit(1000),
-      ])
+    if (productsResult.error || !productsResult.data) return []
+    const rows = (productsResult.data as Record<string, unknown>[]).filter((row) => row.is_active !== false)
 
-      if (productsResult.error || !productsResult.data) return []
-      const rows = (productsResult.data as Record<string, unknown>[]).filter((row) => row.is_active !== false)
-
-      const pricesByProduct = new Map<string, StorePriceRow[]>()
-      if (!pricesResult.error && pricesResult.data) {
-        for (const priceRow of pricesResult.data as StorePriceRow[]) {
-          const productId = typeof priceRow.product_id === 'string' ? priceRow.product_id : ''
-          if (!productId) continue
-          const list = pricesByProduct.get(productId)
-          if (list) list.push(priceRow)
-          else pricesByProduct.set(productId, [priceRow])
-        }
+    const pricesByProduct = new Map<string, StorePriceRow[]>()
+    if (!pricesResult.error && pricesResult.data) {
+      for (const priceRow of pricesResult.data as StorePriceRow[]) {
+        const productId = typeof priceRow.product_id === 'string' ? priceRow.product_id : ''
+        if (!productId) continue
+        const list = pricesByProduct.get(productId)
+        if (list) list.push(priceRow)
+        else pricesByProduct.set(productId, [priceRow])
       }
-
-      return dedupeById(
-        rows
-          .map((row) => buildProductFromSupabaseRow(row, pricesByProduct.get(String(row.id)) ?? []))
-          .filter((product): product is Product => product !== null),
-      )
-    } catch {
-      return []
     }
-  },
-  ['buykart:supabase-products-v2'],
-  { revalidate: 10, tags: ['buykart:products'] },
-)
 
-export const getSupabaseProducts = cache(fetchSupabaseProducts)
+    return dedupeById(
+      rows
+        .map((row) => buildProductFromSupabaseRow(row, pricesByProduct.get(String(row.id)) ?? []))
+        .filter((product): product is Product => product !== null),
+    )
+  } catch {
+    return []
+  }
+})
 
 export const getProducts = cache(async (): Promise<Product[]> => getSupabaseProducts())
 
@@ -193,7 +174,7 @@ function firstImage(raw: Record<string, unknown>) {
   return ''
 }
 
-const fetchBanners = unstable_cache(
+export const getBanners = cache(
   async (): Promise<{ hero: HeroBanner[]; promos: Record<string, PromoBanner>; deals: PromoBanner[] }> => {
     const adminHero: HeroBanner[] = []
     const deals: PromoBanner[] = []
@@ -272,4 +253,20 @@ const fetchBanners = unstable_cache(
         }
       }
     } catch {
-      
+      // Curated banners stay in place when Supabase is unreachable.
+    }
+
+    return { hero: adminHero.length > 0 ? adminHero : HERO_BANNERS, promos, deals }
+  },
+)
+
+export const getPartnerStores = cache(async (): Promise<PartnerStore[]> => {
+  try {
+    const supabase = getSupabaseServerClient()
+    const { data, error } = await supabase.from(TABLES.partnerStores).select('*').eq('is_active', true)
+    if (error || !data) return []
+
+    return (data as Record<string, unknown>[])
+      .map((row, index): PartnerStore | null => {
+        const name = asString(row.name) || asString(row.store_name)
+        
