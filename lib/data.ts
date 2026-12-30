@@ -82,7 +82,7 @@ const fetchAppSettings = unstable_cache(
       return DEFAULT_SETTINGS
     }
   },
-  ['buykart:app-settings'],
+  ['buykart:app-settings-v2'],
   { revalidate: 10, tags: ['buykart:settings'] },
 )
 
@@ -128,7 +128,7 @@ const fetchCashbackSettings = unstable_cache(
       return DEFAULT_CASHBACK_SETTINGS
     }
   },
-  ['buykart:cashback-settings'],
+  ['buykart:cashback-settings-v2'],
   { revalidate: 10, tags: ['buykart:cashback'] },
 )
 
@@ -272,4 +272,4 @@ const fetchBanners = unstable_cache(
         }
       }
     } catch {
-    
+      
